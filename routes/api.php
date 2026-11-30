@@ -22,10 +22,10 @@ use App\Http\Controllers\Api\VehiculoApiController;
 use Illuminate\Support\Facades\Route;
 
 // Login de la API: devuelve un token de Sanctum. Límite de intentos por IP.
-Route::post('login', [ApiAuthController::class, 'login'])->middleware('throttle:5,1');
+Route::post('login', [ApiAuthController::class, 'login'])->middleware('throttle:login');
 
 // Todo lo demás requiere un token válido (401 si no se envía o no es válido).
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
     Route::post('logout', [ApiAuthController::class, 'logout']);
     Route::get('user', [ApiAuthController::class, 'me']);
