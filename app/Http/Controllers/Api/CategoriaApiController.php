@@ -35,9 +35,9 @@ class CategoriaApiController extends Controller
     {
         $datos = $request->validate([
             'nombre' => 'required|string|max:255',
-            'id_desguace' => 'required|exists:desguaces,id_desguace',
-            'id_modulo' => 'required|exists:modulos,id_modulo',
-            'id_vehiculo' => 'nullable|exists:vehiculos,id_vehiculo',
+            'id_desguace' => 'required|integer|exists:desguaces,id_desguace',
+            'id_modulo' => 'required|integer|exists:modulos,id_modulo',
+            'id_vehiculo' => 'nullable|integer|exists:vehiculos,id_vehiculo',
         ]);
 
         $categoria = new Categoria();
@@ -60,9 +60,9 @@ class CategoriaApiController extends Controller
 
         $datos = $request->validate([
             'nombre' => 'required|string|max:255',
-            'id_desguace' => 'required|exists:desguaces,id_desguace',
-            'id_modulo' => 'required|exists:modulos,id_modulo',
-            'id_vehiculo' => 'nullable|exists:vehiculos,id_vehiculo',
+            'id_desguace' => 'required|integer|exists:desguaces,id_desguace',
+            'id_modulo' => 'required|integer|exists:modulos,id_modulo',
+            'id_vehiculo' => 'nullable|integer|exists:vehiculos,id_vehiculo',
         ]);
 
         $categoria->nombre = $datos['nombre'];

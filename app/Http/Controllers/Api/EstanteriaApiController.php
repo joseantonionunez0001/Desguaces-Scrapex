@@ -34,7 +34,7 @@ class EstanteriaApiController extends Controller
     public function store(Request $request)
     {
         $datos = $request->validate([
-            'id_pasillo' => 'required|exists:pasillos,id_pasillo',
+            'id_pasillo' => 'required|integer|exists:pasillos,id_pasillo',
             'numero_estanteria' => 'required|string|max:50',
         ]);
 
@@ -55,7 +55,7 @@ class EstanteriaApiController extends Controller
         $estanteria = Estanteria::findOrFail($id);
 
         $datos = $request->validate([
-            'id_pasillo' => 'required|exists:pasillos,id_pasillo',
+            'id_pasillo' => 'required|integer|exists:pasillos,id_pasillo',
             'numero_estanteria' => 'required|string|max:50',
         ]);
 

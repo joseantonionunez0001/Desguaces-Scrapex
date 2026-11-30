@@ -42,7 +42,7 @@ class UsuarioApiController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
             'password' => 'required|string|min:8',
-            'id_desguace' => 'nullable|exists:desguaces,id_desguace',
+            'id_desguace' => 'nullable|integer|exists:desguaces,id_desguace',
         ]);
 
         // El cast 'hashed' del modelo se encarga de hashear la contraseña
@@ -74,7 +74,7 @@ class UsuarioApiController extends Controller
                 Rule::unique('users', 'email')->ignore($usuario->getKey(), $usuario->getKeyName()),
             ],
             'password' => 'sometimes|required|string|min:8',
-            'id_desguace' => 'sometimes|nullable|exists:desguaces,id_desguace',
+            'id_desguace' => 'sometimes|nullable|integer|exists:desguaces,id_desguace',
         ]);
 
         if (array_key_exists('name', $datos)) {

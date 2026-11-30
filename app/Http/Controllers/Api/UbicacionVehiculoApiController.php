@@ -34,8 +34,8 @@ class UbicacionVehiculoApiController extends Controller
     public function store(Request $request)
     {
         $datos = $request->validate([
-            'id_vehiculo' => 'required|exists:vehiculos,id_vehiculo',
-            'id_nivel' => 'required|exists:niveles,id_nivel',
+            'id_vehiculo' => 'required|integer|exists:vehiculos,id_vehiculo',
+            'id_nivel' => 'required|integer|exists:niveles,id_nivel',
             'fecha_inicio' => 'required|date',
             'fecha_fin' => 'nullable|date|after_or_equal:fecha_inicio',
         ]);
@@ -59,8 +59,8 @@ class UbicacionVehiculoApiController extends Controller
         $ubicacion = UbicacionVehiculo::findOrFail($id);
 
         $datos = $request->validate([
-            'id_vehiculo' => 'required|exists:vehiculos,id_vehiculo',
-            'id_nivel' => 'required|exists:niveles,id_nivel',
+            'id_vehiculo' => 'required|integer|exists:vehiculos,id_vehiculo',
+            'id_nivel' => 'required|integer|exists:niveles,id_nivel',
             'fecha_inicio' => 'required|date',
             'fecha_fin' => 'nullable|date|after_or_equal:fecha_inicio',
         ]);

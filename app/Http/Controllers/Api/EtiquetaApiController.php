@@ -34,7 +34,7 @@ class EtiquetaApiController extends Controller
     public function store(Request $request)
     {
         $datos = $request->validate([
-            'id_estanteria' => 'required|exists:estanterias,id_estanteria',
+            'id_estanteria' => 'required|integer|exists:estanterias,id_estanteria',
             'numero_etiqueta' => 'required|string|max:50',
         ]);
 
@@ -55,7 +55,7 @@ class EtiquetaApiController extends Controller
         $etiqueta = Etiqueta::findOrFail($id);
 
         $datos = $request->validate([
-            'id_estanteria' => 'required|exists:estanterias,id_estanteria',
+            'id_estanteria' => 'required|integer|exists:estanterias,id_estanteria',
             'numero_etiqueta' => 'required|string|max:50',
         ]);
 

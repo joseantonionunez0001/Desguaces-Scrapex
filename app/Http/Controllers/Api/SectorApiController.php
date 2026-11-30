@@ -34,7 +34,7 @@ class SectorApiController extends Controller
     public function store(Request $request)
     {
         $datos = $request->validate([
-            'id_patio' => 'required|exists:patios,id_patio',
+            'id_patio' => 'required|integer|exists:patios,id_patio',
             'codigo' => 'required|string|max:50',
             'tipo_zona' => 'required|string|max:100',
         ]);
@@ -57,7 +57,7 @@ class SectorApiController extends Controller
         $sector = Sector::findOrFail($id);
 
         $datos = $request->validate([
-            'id_patio' => 'required|exists:patios,id_patio',
+            'id_patio' => 'required|integer|exists:patios,id_patio',
             'codigo' => 'required|string|max:50',
             'tipo_zona' => 'required|string|max:100',
         ]);

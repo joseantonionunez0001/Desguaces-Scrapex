@@ -35,12 +35,12 @@ class PiezaApiController extends Controller
     {
         $datos = $request->validate([
             'nombre' => 'required|string|max:255',
-            'precio' => 'required|numeric|min:0',
+            'precio' => 'required|numeric|min:0|max:99999999.99',
             'estado' => 'required|string|max:50',
-            'stock' => 'required|integer|min:0',
-            'stock_minimo' => 'required|integer|min:0',
-            'id_usuario' => 'required|exists:users,id',
-            'id_tipo_pieza' => 'required|exists:tipo_piezas,id_pieza',
+            'stock' => 'required|integer|min:0|max:4294967295',
+            'stock_minimo' => 'required|integer|min:0|max:4294967295',
+            'id_usuario' => 'required|integer|exists:users,id',
+            'id_tipo_pieza' => 'required|integer|exists:tipo_piezas,id_pieza',
         ]);
 
         $pieza = new Pieza();
@@ -66,12 +66,12 @@ class PiezaApiController extends Controller
 
         $datos = $request->validate([
             'nombre' => 'required|string|max:255',
-            'precio' => 'required|numeric|min:0',
+            'precio' => 'required|numeric|min:0|max:99999999.99',
             'estado' => 'required|string|max:50',
-            'stock' => 'required|integer|min:0',
-            'stock_minimo' => 'required|integer|min:0',
-            'id_usuario' => 'required|exists:users,id',
-            'id_tipo_pieza' => 'required|exists:tipo_piezas,id_pieza',
+            'stock' => 'required|integer|min:0|max:4294967295',
+            'stock_minimo' => 'required|integer|min:0|max:4294967295',
+            'id_usuario' => 'required|integer|exists:users,id',
+            'id_tipo_pieza' => 'required|integer|exists:tipo_piezas,id_pieza',
         ]);
 
         $pieza->nombre = $datos['nombre'];

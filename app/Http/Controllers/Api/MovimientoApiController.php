@@ -36,8 +36,8 @@ class MovimientoApiController extends Controller
         $datos = $request->validate([
             'tipo_movimiento' => 'required|string|max:50',
             'fecha' => 'required|date',
-            'cantidad' => 'required|integer|min:1',
-            'id_categoria' => 'required|exists:categorias,categoria_id',
+            'cantidad' => 'required|integer|min:1|max:2147483647',
+            'id_categoria' => 'required|integer|exists:categorias,categoria_id',
         ]);
 
         $movimiento = new Movimiento();
@@ -61,8 +61,8 @@ class MovimientoApiController extends Controller
         $datos = $request->validate([
             'tipo_movimiento' => 'required|string|max:50',
             'fecha' => 'required|date',
-            'cantidad' => 'required|integer|min:1',
-            'id_categoria' => 'required|exists:categorias,categoria_id',
+            'cantidad' => 'required|integer|min:1|max:2147483647',
+            'id_categoria' => 'required|integer|exists:categorias,categoria_id',
         ]);
 
         $movimiento->tipo_movimiento = $datos['tipo_movimiento'];
