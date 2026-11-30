@@ -11,7 +11,7 @@ class EtiquetaApiController extends Controller
     // GET /api/etiquetas
     public function index()
     {
-        $etiquetas = Etiqueta::with('estanteria')->get();
+        $etiquetas = Etiqueta::with('estanteria')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $etiquetas,

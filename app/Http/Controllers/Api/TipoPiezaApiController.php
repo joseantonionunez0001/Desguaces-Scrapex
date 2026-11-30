@@ -11,7 +11,7 @@ class TipoPiezaApiController extends Controller
     // GET /api/tipo-piezas
     public function index()
     {
-        $tiposPieza = TipoPieza::with('categoriaRelacionada')->get();
+        $tiposPieza = TipoPieza::with('categoriaRelacionada')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $tiposPieza,

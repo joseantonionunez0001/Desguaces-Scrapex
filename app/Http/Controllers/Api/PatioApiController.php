@@ -11,7 +11,7 @@ class PatioApiController extends Controller
     // GET /api/patios
     public function index()
     {
-        $patios = Patio::with('desguace')->get();
+        $patios = Patio::with('desguace')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $patios,

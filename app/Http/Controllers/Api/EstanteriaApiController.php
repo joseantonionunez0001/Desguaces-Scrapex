@@ -11,7 +11,7 @@ class EstanteriaApiController extends Controller
     // GET /api/estanterias
     public function index()
     {
-        $estanterias = Estanteria::with('pasillo')->get();
+        $estanterias = Estanteria::with('pasillo')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $estanterias,

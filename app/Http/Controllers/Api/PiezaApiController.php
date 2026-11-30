@@ -11,7 +11,7 @@ class PiezaApiController extends Controller
     // GET /api/piezas
     public function index()
     {
-        $piezas = Pieza::with('tipoPieza')->get();
+        $piezas = Pieza::with('tipoPieza')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $piezas,

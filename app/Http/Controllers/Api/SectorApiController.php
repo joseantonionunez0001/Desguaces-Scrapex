@@ -11,7 +11,7 @@ class SectorApiController extends Controller
     // GET /api/sectores
     public function index()
     {
-        $sectores = Sector::with('patio')->get();
+        $sectores = Sector::with('patio')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $sectores,

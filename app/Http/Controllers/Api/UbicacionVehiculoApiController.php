@@ -11,7 +11,7 @@ class UbicacionVehiculoApiController extends Controller
     // GET /api/ubicaciones-vehiculo
     public function index()
     {
-        $ubicaciones = UbicacionVehiculo::with(['vehiculo', 'nivel'])->get();
+        $ubicaciones = UbicacionVehiculo::with(['vehiculo', 'nivel'])->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $ubicaciones,

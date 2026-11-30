@@ -11,7 +11,7 @@ class PosicionApiController extends Controller
     // GET /api/posiciones
     public function index()
     {
-        $posiciones = Posicion::with('fila')->get();
+        $posiciones = Posicion::with('fila')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $posiciones,

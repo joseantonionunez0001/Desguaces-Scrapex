@@ -11,7 +11,7 @@ class NivelApiController extends Controller
     // GET /api/niveles
     public function index()
     {
-        $niveles = Nivel::with('posicion')->get();
+        $niveles = Nivel::with('posicion')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $niveles,

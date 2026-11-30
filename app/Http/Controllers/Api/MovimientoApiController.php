@@ -11,7 +11,7 @@ class MovimientoApiController extends Controller
     // GET /api/movimientos
     public function index()
     {
-        $movimientos = Movimiento::with('categoria')->get();
+        $movimientos = Movimiento::with('categoria')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $movimientos,

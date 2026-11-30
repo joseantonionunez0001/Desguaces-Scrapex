@@ -15,7 +15,7 @@ class UsuarioApiController extends Controller
     public function index()
     {
         // El modelo User oculta password y remember_token, no se exponen aquí
-        $usuarios = User::with(['desguace', 'roles'])->get();
+        $usuarios = User::with(['desguace', 'roles'])->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $usuarios,

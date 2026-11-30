@@ -11,7 +11,7 @@ class PasilloApiController extends Controller
     // GET /api/pasillos
     public function index()
     {
-        $pasillos = Pasillo::with('modulo')->get();
+        $pasillos = Pasillo::with('modulo')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $pasillos,

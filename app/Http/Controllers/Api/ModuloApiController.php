@@ -11,7 +11,7 @@ class ModuloApiController extends Controller
     // GET /api/modulos
     public function index()
     {
-        $modulos = Modulo::with('desguace')->get();
+        $modulos = Modulo::with('desguace')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $modulos,

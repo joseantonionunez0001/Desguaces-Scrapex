@@ -11,7 +11,7 @@ class FilaApiController extends Controller
     // GET /api/filas
     public function index()
     {
-        $filas = Fila::with('sector')->get();
+        $filas = Fila::with('sector')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $filas,

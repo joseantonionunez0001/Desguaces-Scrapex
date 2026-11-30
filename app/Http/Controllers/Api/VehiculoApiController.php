@@ -12,7 +12,7 @@ class VehiculoApiController extends Controller
     // GET /api/vehiculos
     public function index()
     {
-        $vehiculos = Vehiculo::with('desguace')->get();
+        $vehiculos = Vehiculo::with('desguace')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $vehiculos,

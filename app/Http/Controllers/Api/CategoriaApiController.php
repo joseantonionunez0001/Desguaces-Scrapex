@@ -11,7 +11,7 @@ class CategoriaApiController extends Controller
     // GET /api/categorias
     public function index()
     {
-        $categorias = Categoria::with(['desguace', 'modulo', 'vehiculo'])->get();
+        $categorias = Categoria::with(['desguace', 'modulo', 'vehiculo'])->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $categorias,
