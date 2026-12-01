@@ -33,6 +33,8 @@ class AuthenticatedSessionController extends Controller
 
         // Evita la fijación de sesión.
         $request->session()->regenerate();
+        // Cada inicio de sesión empieza sin sede activa: se elige (o se asigna sola si solo hay una).
+        $request->session()->forget(\App\Support\Acceso::SESION_SEDE);
 
         return redirect()->intended(route('dashboard'));
     }

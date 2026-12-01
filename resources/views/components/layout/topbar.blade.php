@@ -34,6 +34,24 @@
                     <x-ui.badge tone="amber">Pendiente de autorización</x-ui.badge>
                 @endforelse
             </div>
+            @php
+                $sedes = \App\Support\Acceso::sedesDisponibles($usuario);
+                $sedeActiva = \App\Support\Acceso::desguaceId($usuario);
+            @endphp
+            @if ($sedes->count() > 1)
+                <form method="POST" action="{{ route('sede.seleccionar') }}" class="mt-3 border-t border-slate-100 pt-3">
+                    @csrf
+                    <label for="selector-sede" class="text-xs font-semibold uppercase tracking-wide text-slate-500">Desguace activo</label>
+                    <select id="selector-sede" name="id_desguace" onchange="this.form.submit()" class="mt-1 w-full rounded-lg border-slate-300 text-sm">
+                        @foreach ($sedes as $sede)
+                            <option value="{{ $sede->id_desguace }}" @selected($sede->id_desguace === $sedeActiva)>{{ $sede->nombre }}</option>
+                        @endforeach
+                    </select>
+                    <noscript><x-ui.button type="submit" size="sm" variant="outline" class="mt-2">Cambiar</x-ui.button></noscript>
+                </form>
+            @elseif ($sedes->count() === 1)
+                <p class="mt-3 border-t border-slate-100 pt-3 text-xs text-slate-500">Desguace: <span class="font-semibold text-slate-700">{{ $sedes->first()->nombre }}</span></p>
+            @endif
             <form method="POST" action="{{ route('logout') }}" class="mt-3 border-t border-slate-100 pt-3">
                 @csrf
                 <x-ui.button type="submit" variant="outline" size="sm" icon="logout" class="w-full" data-no-loading>Cerrar sesión</x-ui.button>

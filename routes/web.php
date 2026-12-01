@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Web\SedeActivaController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -22,6 +23,9 @@ Route::middleware('guest')->group(function () {
 // Solo para usuarios autenticados.
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    // Sede activa: elegirla y cambiarla. Solo se aceptan sedes asignadas al usuario.
+    Route::get('/sede', [SedeActivaController::class, 'elegir'])->name('sede.elegir');
+    Route::post('/sede', [SedeActivaController::class, 'seleccionar'])->name('sede.seleccionar');
     // El logout solo acepta POST (protegido por CSRF).
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 });
