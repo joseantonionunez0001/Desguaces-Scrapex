@@ -70,9 +70,9 @@ class InicioAutenticacionDashboardWebTest extends TestCase
     public function test_el_login_redirige_al_dashboard_tras_autenticarse(): void
     {
         $usuario = $this->usuarioConRol(RoleSeeder::GERENTE);
-        $usuario->update(['password' => 'contrasena-segura-1']);
+        $usuario->update(['password' => 'Contrasena-Segura-1']);
 
-        $this->post(route('login'), ['email' => $usuario->email, 'password' => 'contrasena-segura-1'])
+        $this->post(route('login'), ['email' => $usuario->email, 'password' => 'Contrasena-Segura-1'])
             ->assertRedirect(route('dashboard'));
     }
 
