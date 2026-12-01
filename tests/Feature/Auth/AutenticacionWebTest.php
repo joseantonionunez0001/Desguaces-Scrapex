@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\Desguace;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -10,7 +11,7 @@ use Tests\TestCase;
 
 class AutenticacionWebTest extends TestCase
 {
-    use RefreshDatabase, PreparaAutorizacion;
+    use PreparaAutorizacion, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -32,8 +33,8 @@ class AutenticacionWebTest extends TestCase
         $this->post('/register', [
             'name' => 'Ana Pérez',
             'email' => 'ana@example.com',
-            'password' => 'contrasena-segura-1',
-            'password_confirmation' => 'contrasena-segura-1',
+            'password' => 'Contrasena-Segura-1',
+            'password_confirmation' => 'Contrasena-Segura-1',
         ])->assertRedirect(route('dashboard'));
 
         $usuario = User::where('email', 'ana@example.com')->firstOrFail();
@@ -47,14 +48,14 @@ class AutenticacionWebTest extends TestCase
         $this->post('/register', [
             'name' => 'Ana',
             'email' => 'ana@example.com',
-            'password' => 'contrasena-segura-1',
-            'password_confirmation' => 'contrasena-segura-1',
+            'password' => 'Contrasena-Segura-1',
+            'password_confirmation' => 'Contrasena-Segura-1',
         ]);
 
         $usuario = User::where('email', 'ana@example.com')->firstOrFail();
 
-        $this->assertNotSame('contrasena-segura-1', $usuario->password);
-        $this->assertTrue(Hash::check('contrasena-segura-1', $usuario->password));
+        $this->assertNotSame('Contrasena-Segura-1', $usuario->password);
+        $this->assertTrue(Hash::check('Contrasena-Segura-1', $usuario->password));
     }
 
     public function test_no_se_puede_registrar_un_correo_duplicado(): void
@@ -64,8 +65,8 @@ class AutenticacionWebTest extends TestCase
         $this->post('/register', [
             'name' => 'Otra',
             'email' => 'ana@example.com',
-            'password' => 'contrasena-segura-1',
-            'password_confirmation' => 'contrasena-segura-1',
+            'password' => 'Contrasena-Segura-1',
+            'password_confirmation' => 'Contrasena-Segura-1',
         ])->assertSessionHasErrors('email');
 
         $this->assertSame(1, User::where('email', 'ana@example.com')->count());
@@ -76,8 +77,8 @@ class AutenticacionWebTest extends TestCase
         $this->post('/register', [
             'name' => 'Intruso',
             'email' => 'intruso@example.com',
-            'password' => 'contrasena-segura-1',
-            'password_confirmation' => 'contrasena-segura-1',
+            'password' => 'Contrasena-Segura-1',
+            'password_confirmation' => 'Contrasena-Segura-1',
             'role' => 'administrador',
             'rol' => 'administrador',
         ]);
@@ -93,18 +94,18 @@ class AutenticacionWebTest extends TestCase
         $this->post('/register', [
             'name' => 'Ana',
             'email' => 'ana@example.com',
-            'password' => 'contrasena-segura-1',
+            'password' => 'Contrasena-Segura-1',
             'password_confirmation' => 'distinta',
         ])->assertSessionHasErrors('password');
     }
 
     public function test_el_login_con_credenciales_correctas_abre_el_dashboard(): void
     {
-        $usuario = User::factory()->create(['password' => 'contrasena-segura-1']);
+        $usuario = User::factory()->create(['password' => 'Contrasena-Segura-1']);
 
         $this->post('/login', [
             'email' => $usuario->email,
-            'password' => 'contrasena-segura-1',
+            'password' => 'Contrasena-Segura-1',
         ])->assertRedirect(route('dashboard'));
 
         $this->assertAuthenticatedAs($usuario);
@@ -112,7 +113,7 @@ class AutenticacionWebTest extends TestCase
 
     public function test_el_login_con_contrasena_incorrecta_no_autentica(): void
     {
-        $usuario = User::factory()->create(['password' => 'contrasena-segura-1']);
+        $usuario = User::factory()->create(['password' => 'Contrasena-Segura-1']);
 
         $this->post('/login', [
             'email' => $usuario->email,
@@ -141,7 +142,10 @@ class AutenticacionWebTest extends TestCase
 
     public function test_el_dashboard_muestra_el_rol_del_usuario(): void
     {
-        $usuario = User::factory()->create(['name' => 'Gema Gerente']);
+        $usuario = User::factory()->create([
+            'name' => 'Gema Gerente',
+            'id_desguace' => Desguace::factory()->create()->id_desguace,
+        ]);
         $usuario->assignRole('gerente');
 
         $this->actingAs($usuario)

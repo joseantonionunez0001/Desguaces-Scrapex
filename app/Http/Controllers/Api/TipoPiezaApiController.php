@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Categoria;
 use App\Models\TipoPieza;
+use App\Rules\ExisteEnMiSede;
 use Illuminate\Http\Request;
 
 class TipoPiezaApiController extends Controller
@@ -11,11 +13,11 @@ class TipoPiezaApiController extends Controller
     // GET /api/tipo-piezas
     public function index()
     {
-        $tiposPieza = TipoPieza::with('categoriaRelacionada')->get();
+        $tiposPieza = TipoPieza::with('categoriaRelacionada')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $tiposPieza,
-            'success' => 1
+            'success' => 1,
         ], 200);
     }
 
@@ -26,7 +28,7 @@ class TipoPiezaApiController extends Controller
 
         return response()->json([
             'data' => $tipoPieza,
-            'success' => 1
+            'success' => 1,
         ], 200);
     }
 
@@ -35,21 +37,21 @@ class TipoPiezaApiController extends Controller
     {
         $datos = $request->validate([
             'nombre' => 'required|string|max:255',
-            'fabricante' => 'required|string|max:255',
-            'categoria' => 'required|string|max:255',
-            'id_categoria' => 'required|exists:categorias,categoria_id',
+            'fabricante' => 'nullable|string|max:255',
+            'categoria' => 'nullable|string|max:255',
+            'id_categoria' => ['required', 'integer', new ExisteEnMiSede(Categoria::class)],
         ]);
 
-        $tipoPieza = new TipoPieza();
+        $tipoPieza = new TipoPieza;
         $tipoPieza->nombre = $datos['nombre'];
-        $tipoPieza->fabricante = $datos['fabricante'];
-        $tipoPieza->categoria = $datos['categoria'];
+        $tipoPieza->fabricante = $datos['fabricante'] ?? null;
+        $tipoPieza->categoria = $datos['categoria'] ?? null;
         $tipoPieza->id_categoria = $datos['id_categoria'];
         $tipoPieza->save();
 
         return response()->json([
             'data' => $tipoPieza,
-            'success' => 1
+            'success' => 1,
         ], 201);
     }
 
@@ -60,20 +62,20 @@ class TipoPiezaApiController extends Controller
 
         $datos = $request->validate([
             'nombre' => 'required|string|max:255',
-            'fabricante' => 'required|string|max:255',
-            'categoria' => 'required|string|max:255',
-            'id_categoria' => 'required|exists:categorias,categoria_id',
+            'fabricante' => 'nullable|string|max:255',
+            'categoria' => 'nullable|string|max:255',
+            'id_categoria' => ['required', 'integer', new ExisteEnMiSede(Categoria::class)],
         ]);
 
         $tipoPieza->nombre = $datos['nombre'];
-        $tipoPieza->fabricante = $datos['fabricante'];
-        $tipoPieza->categoria = $datos['categoria'];
+        $tipoPieza->fabricante = $datos['fabricante'] ?? null;
+        $tipoPieza->categoria = $datos['categoria'] ?? null;
         $tipoPieza->id_categoria = $datos['id_categoria'];
         $tipoPieza->save();
 
         return response()->json([
             'data' => $tipoPieza,
-            'success' => 1
+            'success' => 1,
         ], 200);
     }
 
@@ -85,7 +87,7 @@ class TipoPiezaApiController extends Controller
 
         return response()->json([
             'data' => 'TipoPieza eliminado',
-            'success' => 1
+            'success' => 1,
         ], 200);
     }
 }

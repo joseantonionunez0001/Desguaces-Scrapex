@@ -12,7 +12,7 @@ class RegistroSistemaApiController extends Controller
     // GET /api/registro-sistema
     public function index()
     {
-        $registros = RegistroSistema::with('usuario')->get();
+        $registros = RegistroSistema::with('usuario')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $registros,
