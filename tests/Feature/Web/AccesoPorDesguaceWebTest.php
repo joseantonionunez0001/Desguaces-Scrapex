@@ -187,7 +187,7 @@ class AccesoPorDesguaceWebTest extends TestCase
     public function test_el_menu_se_adapta_a_cada_rol(): void
     {
         $casos = [
-            RoleSeeder::PLATAFORMA => [null, ['desguaces.index', 'admin.usuarios.index'], ['vehiculos.index', 'piezas.index', 'almacen.interior.index']],
+            RoleSeeder::PLATAFORMA => [$this->sedeA, ['desguaces.index', 'admin.usuarios.index', 'vehiculos.index', 'piezas.index', 'almacen.interior.index'], []],
             RoleSeeder::ADMIN_DESGUACE => [$this->sedeA, ['vehiculos.index', 'piezas.index', 'almacen.interior.index', 'admin.usuarios.index'], []],
             RoleSeeder::GERENTE => [$this->sedeA, ['vehiculos.index', 'piezas.index', 'almacen.interior.index'], ['admin.usuarios.index']],
             RoleSeeder::OPERARIO => [$this->sedeA, ['vehiculos.index', 'piezas.index'], ['movimientos.index', 'categorias.index', 'desguaces.index', 'almacen.interior.index', 'admin.usuarios.index']],

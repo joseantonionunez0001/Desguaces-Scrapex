@@ -44,13 +44,35 @@ final class Acceso
     ];
 
     /**
+     * La plataforma opera cualquier sede; el resto de roles de desguace, solo las suyas.
+     */
+    private static function opera(?User $usuario): bool
+    {
+        return $usuario !== null && ($usuario->tieneRolDeDesguace() || $usuario->esAdministradorPlataforma());
+    }
+
+    /**
      * Ids de las sedes asignadas al usuario que siguen activas (no eliminadas). Vacío si no tiene rol de desguace.
      *
      * @return list<int>
      */
     public static function sedesAsignadasIds(?User $usuario): array
     {
-        if (! $usuario || ! $usuario->tieneRolDeDesguace()) {
+        if (! $usuario) {
+            return [];
+        }
+
+        // La plataforma elige entre todas las sedes activas.
+        if ($usuario->esAdministradorPlataforma()) {
+            return DB::table('desguaces')
+                ->whereNull('deleted_at')
+                ->orderBy('id_desguace')
+                ->pluck('id_desguace')
+                ->map(fn ($id): int => (int) $id)
+                ->all();
+        }
+
+        if (! $usuario->tieneRolDeDesguace()) {
             return [];
         }
 
@@ -93,7 +115,7 @@ final class Acceso
      */
     public static function desguaceId(?User $usuario): ?int
     {
-        if (! $usuario || ! $usuario->tieneRolDeDesguace()) {
+        if (! self::opera($usuario)) {
             return null;
         }
 

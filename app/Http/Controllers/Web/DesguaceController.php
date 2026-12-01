@@ -27,8 +27,8 @@ class DesguaceController extends Controller
         $busqueda = is_string($valor) ? trim($valor) : '';
         $usuario = $request->user();
 
-        // Los contadores son datos de inventario: la plataforma no los ve.
-        $mostrarInventario = $usuario->can('vehiculos.ver');
+        // Los contadores son de inventario de una sede: el listado de todas las sedes no los muestra a la plataforma.
+        $mostrarInventario = $usuario->can('vehiculos.ver') && ! $usuario->esAdministradorPlataforma();
         $mostrarAdministrador = $usuario->can('desguaces.asignar_administrador');
 
         $desguaces = Desguace::query()

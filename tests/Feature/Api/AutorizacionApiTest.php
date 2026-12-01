@@ -214,16 +214,14 @@ class AutorizacionApiTest extends TestCase
         $this->deleteJson("/api/vehiculos/{$vehiculo->id_vehiculo}")->assertOk();
     }
 
-    public function test_administrador_de_plataforma_no_accede_al_inventario(): void
+    public function test_administrador_de_plataforma_opera_el_inventario_de_la_sede_elegida(): void
     {
         $sede = $this->crearSede();
         $vehiculo = $this->inventarioDe($sede)['vehiculo'];
         $this->actuarComo(RoleSeeder::PLATAFORMA);
 
-        $this->getJson('/api/vehiculos')->assertStatus(403);
-        $this->getJson("/api/vehiculos/{$vehiculo->id_vehiculo}")->assertStatus(403);
-        $this->getJson('/api/piezas')->assertStatus(403);
-        $this->postJson('/api/vehiculos', $this->datosVehiculo($sede))->assertStatus(403);
+        $this->withHeader('X-Sede', (string) $sede->id_desguace)->getJson('/api/vehiculos')->assertOk();
+        $this->withHeader('X-Sede', (string) $sede->id_desguace)->getJson("/api/vehiculos/{$vehiculo->id_vehiculo}")->assertOk();
     }
 
     public function test_el_rol_anterior_administrador_no_conserva_permisos_ni_sede(): void

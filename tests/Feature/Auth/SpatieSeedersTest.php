@@ -46,7 +46,7 @@ class SpatieSeedersTest extends TestCase
         $this->assertSame(0, $anterior->permissions()->count());
     }
 
-    public function test_la_plataforma_no_tiene_permisos_de_inventario(): void
+    public function test_la_plataforma_tiene_permisos_de_inventario(): void
     {
         $this->seed(DatabaseSeeder::class);
         $plataforma = Role::findByName(RoleSeeder::PLATAFORMA, 'web');
@@ -55,7 +55,7 @@ class SpatieSeedersTest extends TestCase
         $this->assertTrue($plataforma->hasPermissionTo('desguaces.asignar_administrador'));
         $this->assertTrue($plataforma->hasPermissionTo('usuarios.asignar_desguace'));
         foreach (['vehiculos', 'piezas', 'movimientos', 'modulos', 'ubicaciones_vehiculo'] as $recurso) {
-            $this->assertFalse($plataforma->hasPermissionTo("{$recurso}.ver"), "La plataforma no debe ver {$recurso}");
+            $this->assertTrue($plataforma->hasPermissionTo("{$recurso}.ver"), "La plataforma debe poder ver {$recurso}");
         }
         $this->assertTrue($plataforma->hasPermissionTo('usuarios.crear'));
         $this->assertTrue($plataforma->hasPermissionTo('usuarios.asignar_roles'));

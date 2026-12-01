@@ -10,7 +10,7 @@ class RoleSeeder extends Seeder
     /**
      * Roles del sistema. Se crean con Spatie Laravel Permission, no con una tabla propia.
      *
-     * - PLATAFORMA: configura la plataforma (desguaces y sus administradores). Sin acceso al inventario.
+     * - PLATAFORMA: configura la plataforma (desguaces y sus administradores). Opera cualquier sede que elija, con permisos de inventario.
      * - ADMIN_DESGUACE: administra el equipo y el inventario de UNA sede.
      * - GERENTE: gestiona vehiculos, piezas y stock de su sede.
      * - OPERARIO: solo consulta vehiculos y piezas de su sede.

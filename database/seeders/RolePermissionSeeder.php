@@ -48,7 +48,7 @@ class RolePermissionSeeder extends Seeder
         $crud = PermissionSeeder::RECURSOS_CRUD;
 
         // PLATAFORMA: crea, edita y borra sedes y gestiona cualquier cuenta, rol y sede asignada.
-        // El inventario sigue siendo de las sedes (decision pendiente: ver docs/security/seleccion-de-sede.md).
+        // Ademas opera el inventario de la sede que elige (ver mas abajo).
         Role::findByName(RoleSeeder::PLATAFORMA, 'web')->syncPermissions([
             'desguaces.ver',
             'desguaces.crear',
@@ -88,6 +88,9 @@ class RolePermissionSeeder extends Seeder
             'registro_sistema.crear',
         );
         Role::findByName(RoleSeeder::ADMIN_DESGUACE, 'web')->syncPermissions($permisosAdminDesguace);
+
+        // La plataforma opera el inventario de la sede que elige, con los mismos permisos que su administrador.
+        Role::findByName(RoleSeeder::PLATAFORMA, 'web')->givePermissionTo($permisosAdminDesguace);
 
         // GERENTE: consulta de todo el almacen de su sede, altas y ediciones operativas.
         $permisosGerente = [];

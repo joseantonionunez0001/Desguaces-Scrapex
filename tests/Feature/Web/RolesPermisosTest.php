@@ -78,13 +78,13 @@ class RolesPermisosTest extends TestCase
 
         $respuesta = $this->actingAs($this->usuarioConRol(RoleSeeder::ADMIN_DESGUACE))->get($this->url())->assertOk();
 
-        // Administrador de desguace: todo el inventario y su equipo. Plataforma: desguaces, sin inventario.
+        // Administrador de desguace: todo el inventario y su equipo. Plataforma: desguaces e inventario de la sede que elige.
         // Gerente: crea y edita vehículos, pero no elimina. Operario: solo consulta vehículos y piezas.
         // Administrador (rol anterior): sin permisos.
         $respuesta
             ->assertSee('Permitido: Eliminar vehículos ('.RoleSeeder::ADMIN_DESGUACE.')')
             ->assertSee('Permitido: Crear desguaces ('.RoleSeeder::PLATAFORMA.')')
-            ->assertSee('No permitido: Ver vehículos ('.RoleSeeder::PLATAFORMA.')')
+            ->assertSee('Permitido: Ver vehículos ('.RoleSeeder::PLATAFORMA.')')
             ->assertSee('No permitido: Crear desguaces ('.RoleSeeder::ADMIN_DESGUACE.')')
             ->assertSee('Permitido: Crear vehículos (gerente)')
             ->assertSee('No permitido: Eliminar vehículos (gerente)')
