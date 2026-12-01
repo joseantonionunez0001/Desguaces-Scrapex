@@ -49,6 +49,11 @@ Route::middleware('auth')->prefix('admin/usuarios')->name('admin.usuarios.')->gr
         ->middleware('permission:usuarios.asignar_desguace')
         ->name('desguace.update');
 
+    Route::put('{user}/sedes', [UsuarioController::class, 'asignarSedes'])
+        ->whereNumber('user')
+        ->middleware('permission:usuarios.asignar_sedes')
+        ->name('sedes.update');
+
     Route::put('{user}/rol', [UsuarioRolController::class, 'update'])
         ->whereNumber('user')
         ->middleware('permission:usuarios.asignar_roles')

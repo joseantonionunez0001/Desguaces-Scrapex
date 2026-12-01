@@ -56,9 +56,18 @@ class UsuarioApiController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
             'password' => ['required', 'string', Password::defaults()],
-            'rol' => ['required', 'string', Rule::in(RoleSeeder::ROLES_GESTIONABLES)],
-            // La sede no se elige: la fija el servidor segun el administrador autenticado.
-            'id_desguace' => 'prohibited',
+            'rol' => ['required', 'string', Rule::in(Acceso::rolesConcedibles($request->user()))],
+            // La sede no se elige: la fija el servidor (sede activa del administrador de desguace).
+            // Solo la plataforma la indica, y es obligatoria para los roles de desguace.
+            'id_desguace' => $request->user()->esAdministradorPlataforma()
+                ? [
+                    Rule::requiredIf(fn () => in_array($request->input('rol'), RoleSeeder::ROLES_DESGUACE, true)),
+                    'prohibited_if:rol,'.RoleSeeder::PLATAFORMA,
+                    'nullable',
+                    'integer',
+                    Rule::exists('desguaces', 'id_desguace')->whereNull('deleted_at'),
+                ]
+                : 'prohibited',
         ]);
 
         // El cast 'hashed' del modelo se encarga de hashear la contraseña
@@ -66,7 +75,9 @@ class UsuarioApiController extends Controller
         $usuario->name = $datos['name'];
         $usuario->email = $datos['email'];
         $usuario->password = $datos['password'];
-        $usuario->id_desguace = Acceso::desguaceId($request->user());
+        $usuario->id_desguace = $request->user()->esAdministradorPlataforma()
+            ? ($datos['id_desguace'] ?? null)
+            : Acceso::desguaceId($request->user());
         $usuario->save();
         $usuario->assignRole($datos['rol']);
 
@@ -96,7 +107,7 @@ class UsuarioApiController extends Controller
                 Rule::unique('users', 'email')->ignore($usuario->getKey(), $usuario->getKeyName()),
             ],
             'password' => ['sometimes', 'required', 'string', Password::defaults()],
-            'rol' => ['sometimes', 'required', 'string', Rule::in(RoleSeeder::ROLES_GESTIONABLES)],
+            'rol' => ['sometimes', 'required', 'string', Rule::in(Acceso::rolesConcedibles($request->user()))],
             // Cambiar de sede a un usuario solo lo puede hacer la plataforma.
             'id_desguace' => 'prohibited',
         ]);
@@ -146,7 +157,7 @@ class UsuarioApiController extends Controller
     public function asignarRol(Request $request, string $id): JsonResponse
     {
         $datos = $request->validate([
-            'rol' => ['required', 'string', Rule::in(RoleSeeder::ROLES_GESTIONABLES)],
+            'rol' => ['required', 'string', Rule::in(Acceso::rolesConcedibles($request->user()))],
         ]);
 
         $usuario = $this->consulta($request)->findOrFail($id);
@@ -168,7 +179,7 @@ class UsuarioApiController extends Controller
     // DELETE /api/usuarios/1/roles/gerente  (retira un rol concreto)
     public function retirarRol(Request $request, string $id, string $rol): JsonResponse
     {
-        if (! in_array($rol, RoleSeeder::ROLES_GESTIONABLES, true)) {
+        if (! in_array($rol, Acceso::rolesConcedibles($request->user()), true)) {
             return response()->json([
                 'data' => 'Rol no válido',
                 'success' => 0,
@@ -224,33 +235,17 @@ class UsuarioApiController extends Controller
         ], 200);
     }
 
-    // Cuentas visibles: la plataforma ve todas; un administrador de desguace, solo las de su sede.
+    // Cuentas visibles: la plataforma ve todas; un administrador de desguace, solo las de su sede activa.
     private function consulta(Request $request): Builder
     {
-        $actor = $request->user();
-
-        if ($actor->esAdministradorPlataforma()) {
-            return User::query();
-        }
-
-        // Sin sede valida el middleware ya habria bloqueado la peticion; esto es una red de seguridad.
-        $idDesguace = Acceso::desguaceId($actor);
-
-        return $idDesguace === null
-            ? User::query()->whereRaw('1 = 0')
-            : User::query()->delDesguace($idDesguace);
+        return Acceso::usuariosVisibles($request->user());
     }
 
-    // Un administrador de desguace solo gestiona gerentes, operarios y cuentas sin rol de su sede.
+    // Un administrador de desguace solo gestiona gerentes, operarios y cuentas sin rol de su sede (y no la propia);
+    // la plataforma gestiona cualquier cuenta menos la propia.
     private function rechazarSiNoGestionable(Request $request, User $objetivo): ?JsonResponse
     {
-        $esAdministracion = $objetivo->hasAnyRole([
-            RoleSeeder::PLATAFORMA,
-            RoleSeeder::ADMIN_DESGUACE,
-            RoleSeeder::ADMINISTRADOR,
-        ]);
-
-        if ($objetivo->is($request->user()) || $esAdministracion) {
+        if (! Acceso::puedeGestionarEquipo($request->user(), $objetivo)) {
             return response()->json([
                 'data' => 'No puedes gestionar esta cuenta.',
                 'success' => 0,
@@ -258,5 +253,33 @@ class UsuarioApiController extends Controller
         }
 
         return null;
+    }
+
+    // PUT /api/usuarios/1/sedes  Body: {"sedes": [1, 2]}
+    // La plataforma asigna cualquier sede; el administrador de desguace, solo las suyas.
+    public function asignarSedes(Request $request, string $id, AdministracionDesguaces $administracion): JsonResponse
+    {
+        $actor = $request->user();
+        $usuario = $this->consulta($request)->findOrFail($id);
+
+        if ($respuesta = $this->rechazarSiNoGestionable($request, $usuario)) {
+            return $respuesta;
+        }
+
+        $datos = $request->validate([
+            'sedes' => ['present', 'array'],
+            'sedes.*' => ['integer', Rule::in(Acceso::sedesAsignablesIds($actor))],
+        ]);
+
+        try {
+            $usuario = $administracion->sincronizarSedes($actor, $usuario, $datos['sedes']);
+        } catch (DomainException $e) {
+            return response()->json(['data' => $e->getMessage(), 'success' => 0], 422);
+        }
+
+        return response()->json([
+            'data' => $usuario->load(['desguace', 'sedesAsignadas', 'roles']),
+            'success' => 1,
+        ], 200);
     }
 }

@@ -42,6 +42,7 @@ class PermissionSeeder extends Seeder
         'usuarios.eliminar',
         'usuarios.asignar_roles',
         'usuarios.asignar_desguace',
+        'usuarios.asignar_sedes',
         'desguaces.asignar_administrador',
         'registro_sistema.ver',
         'registro_sistema.crear',

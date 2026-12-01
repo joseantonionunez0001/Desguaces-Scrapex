@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\GuardarUsuarioRequest;
 use App\Models\Desguace;
+use App\Models\Scopes\AlcanceDesguaceScope;
 use App\Models\User;
 use App\Services\AdministracionDesguaces;
 use App\Support\Acceso;
@@ -81,7 +82,8 @@ class UsuarioController extends Controller
             'usuario' => new User,
             'rolActual' => null,
             'roles' => $this->etiquetasDeRoles(Acceso::rolesConcedibles($actor)),
-            'desguace' => $actor->desguace,
+            'desguace' => Desguace::query()->find(Acceso::desguaceId($actor)),
+            'desguacesElegibles' => $actor->esAdministradorPlataforma() ? Desguace::query()->orderBy('nombre')->pluck('nombre', 'id_desguace') : collect(),
         ]);
     }
 
@@ -97,8 +99,11 @@ class UsuarioController extends Controller
         $usuario->email = $datos['email'];
         // El cast "hashed" del modelo cifra la contraseña.
         $usuario->password = $datos['password'];
-        // Sede asignada en el servidor: la del administrador autenticado.
-        $usuario->id_desguace = Acceso::desguaceId($request->user());
+        // Sede asignada en el servidor: la sede activa del administrador de desguace.
+        // La plataforma la indica en el formulario (obligatoria para roles de desguace).
+        $usuario->id_desguace = $request->user()->esAdministradorPlataforma()
+            ? ($datos['id_desguace'] ?? null)
+            : Acceso::desguaceId($request->user());
         $usuario->save();
         $usuario->syncRoles([$datos['rol']]);
 
@@ -127,6 +132,10 @@ class UsuarioController extends Controller
             'puedeCambiarSede' => $actor->can('usuarios.asignar_desguace')
                 && ! $user->hasAnyRole([RoleSeeder::PLATAFORMA, RoleSeeder::ADMIN_DESGUACE]),
             'roles' => $this->etiquetasDeRoles(Acceso::rolesConcedibles($actor)),
+            'sedesDelUsuario' => $user->sedesAsignadas()->orderBy('nombre')->pluck('nombre', 'desguaces.id_desguace'),
+            'puedeAsignarSedes' => $puedeGestionar && $actor->can('usuarios.asignar_sedes') && ! $user->esAdministradorPlataforma(),
+            'sedesAsignables' => Desguace::query()->withoutGlobalScope(AlcanceDesguaceScope::class)
+                ->whereIn('id_desguace', Acceso::sedesAsignablesIds($actor))->orderBy('nombre')->pluck('nombre', 'id_desguace'),
             'desguaces' => $actor->can('usuarios.asignar_desguace')
                 ? Desguace::query()->orderBy('nombre')->pluck('nombre', 'id_desguace')
                 : collect(),
@@ -145,7 +154,8 @@ class UsuarioController extends Controller
             'usuario' => $user,
             'rolActual' => $user->getRoleNames()->first(),
             'roles' => $this->etiquetasDeRoles(Acceso::rolesConcedibles($actor)),
-            'desguace' => $actor->desguace,
+            'desguace' => $user->desguace,
+            'desguacesElegibles' => collect(),
         ]);
     }
 
@@ -210,6 +220,34 @@ class UsuarioController extends Controller
             ->with('success', "{$user->name} pasa a pertenecer al desguace seleccionado. Su acceso a la sede anterior queda revocado.");
     }
 
+    /**
+     * PUT /admin/usuarios/{user}/sedes
+     * Asigna las sedes de una cuenta. La plataforma puede usar cualquier sede; el administrador de
+     * desguace, solo las suyas. El servidor valida cada id contra las sedes que el actor puede asignar.
+     */
+    public function asignarSedes(Request $request, User $user, AdministracionDesguaces $administracion): RedirectResponse
+    {
+        $actor = $request->user();
+        $user = $this->gestionable($actor, $user);
+
+        $datos = $request->validate([
+            'sedes' => ['nullable', 'array'],
+            'sedes.*' => ['integer', Rule::in(Acceso::sedesAsignablesIds($actor))],
+        ], [
+            'sedes.*.in' => 'Solo puedes asignar sedes a las que tienes acceso.',
+            'sedes.*.integer' => 'La sede seleccionada no es válida.',
+        ]);
+
+        try {
+            $administracion->sincronizarSedes($actor, $user, $datos['sedes'] ?? []);
+        } catch (DomainException $excepcion) {
+            return back()->with('error', $excepcion->getMessage());
+        }
+
+        return redirect()
+            ->route('admin.usuarios.show', $user)
+            ->with('success', "Sedes de {$user->name} actualizadas. Deberá volver a iniciar sesión.");
+    }
     /**
      * La cuenta debe estar dentro del alcance del usuario; si no, 404 (como si no existiera).
      */

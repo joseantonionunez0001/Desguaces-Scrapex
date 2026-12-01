@@ -32,11 +32,15 @@
                 <x-form.input name="password_confirmation" type="password" label="Repite la contraseña"
                     :required="! $esEdicion" autocomplete="new-password" />
                 <x-form.select name="rol" label="Rol" :options="$roles" :value="$rolActual" placeholder="Selecciona un rol" :required="true" />
+                @if ($desguacesElegibles->isNotEmpty())
+                    <x-form.select name="id_desguace" label="Desguace" :options="$desguacesElegibles" :value="old('id_desguace')" placeholder="Selecciona un desguace" />
+                @else
                 <div>
                     <p class="erp-label">Desguace</p>
                     <p class="mt-2 text-sm font-medium text-slate-800">{{ $desguace?->nombre }}</p>
                     <p class="mt-1 text-xs text-slate-500">Scrapex lo asigna automáticamente con tu sede.</p>
                 </div>
+                @endif
             </div>
 
             <x-form.actions :cancel="$esEdicion ? route('admin.usuarios.show', $usuario) : route('admin.usuarios.index')"

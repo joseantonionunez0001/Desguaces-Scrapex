@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Desguace;
 use App\Models\User;
+use App\Support\Acceso;
 use Database\Seeders\RoleSeeder;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -27,8 +28,8 @@ class AdministracionDesguaces
         }
 
         if ($nuevo->esAdministradorDesguace()
-            && $nuevo->id_desguace !== null
-            && (int) $nuevo->id_desguace !== (int) $desguace->id_desguace) {
+            && $nuevo->sedesAsignadas()->exists()
+            && ! $nuevo->perteneceASede((int) $desguace->id_desguace)) {
             throw new DomainException('Esa cuenta ya administra otro desguace. Sustitúyela allí antes de reasignarla.');
         }
 
@@ -39,13 +40,28 @@ class AdministracionDesguaces
                 ->get();
 
             foreach ($anteriores as $anterior) {
-                $anterior->removeRole(RoleSeeder::ADMIN_DESGUACE);
+                // Deja de administrar ESTA sede. Si administraba otras, conserva el rol y esas sedes.
+                $anterior->sedesAsignadas()->detach($desguace->id_desguace);
+                $this->reajustarSedePorDefecto($anterior);
+
+                if ($anterior->sedesAsignadas()->doesntExist()) {
+                    $anterior->removeRole(RoleSeeder::ADMIN_DESGUACE);
+                }
+
                 $this->revocarAccesos($anterior);
             }
 
-            $cambiaDeSede = (int) $nuevo->id_desguace !== (int) $desguace->id_desguace;
-            $nuevo->id_desguace = $desguace->id_desguace;
-            $nuevo->save();
+            if ($nuevo->esAdministradorDesguace()) {
+                // Ya administra esta sede y quizá otras: se añade sin quitar las demás.
+                $cambiaDeSede = ! $nuevo->perteneceASede((int) $desguace->id_desguace);
+                $nuevo->sedesAsignadas()->syncWithoutDetaching([$desguace->id_desguace]);
+            } else {
+                // El rol no es por sede: una cuenta que pasa a administrar esta sede no conserva otras sedes.
+                $cambiaDeSede = true;
+                $nuevo->id_desguace = $desguace->id_desguace;
+                $nuevo->save();
+                $nuevo->sedesAsignadas()->sync([$desguace->id_desguace]);
+            }
             $nuevo->syncRoles([RoleSeeder::ADMIN_DESGUACE]);
 
             if ($cambiaDeSede) {
@@ -94,6 +110,8 @@ class AdministracionDesguaces
 
         $usuario->id_desguace = $desguace->id_desguace;
         $usuario->save();
+        // Cambiar de sede sustituye todas las sedes anteriores.
+        $usuario->sedesAsignadas()->sync([$desguace->id_desguace]);
         $this->revocarAccesos($usuario);
 
         return $usuario->refresh();
@@ -106,7 +124,7 @@ class AdministracionDesguaces
      */
     public function habilitarPlataforma(User $usuario): User
     {
-        if ($usuario->id_desguace !== null || $usuario->tieneRolDeDesguace()) {
+        if ($usuario->id_desguace !== null || $usuario->sedesAsignadas()->exists() || $usuario->tieneRolDeDesguace()) {
             throw new DomainException('La cuenta pertenece a un desguace. Usa una cuenta independiente para la plataforma.');
         }
 
@@ -114,6 +132,61 @@ class AdministracionDesguaces
         $this->revocarAccesos($usuario);
 
         return $usuario->refresh();
+    }
+
+    /**
+     * Sincroniza las sedes de una cuenta. La plataforma puede dejar cualquier conjunto; el administrador
+     * de desguace solo toca sus propias sedes: las demás sedes de la cuenta se conservan.
+     *
+     * @param  list<int>  $ids  sedes que debe tener la cuenta dentro del ámbito del actor
+     *
+     * @throws DomainException
+     */
+    public function sincronizarSedes(User $actor, User $usuario, array $ids): User
+    {
+        if ($usuario->esAdministradorPlataforma()) {
+            throw new DomainException('Las cuentas de plataforma no pertenecen a ningún desguace.');
+        }
+
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        $permitidas = Acceso::sedesAsignablesIds($actor);
+
+        if (array_diff($ids, $permitidas) !== []) {
+            throw new DomainException('Solo puedes asignar sedes a las que tienes acceso.');
+        }
+
+        // Sedes de la cuenta fuera del ámbito del actor: no se tocan.
+        $actuales = $usuario->sedesAsignadas()->pluck('desguaces.id_desguace')->map(fn ($id): int => (int) $id)->all();
+        $ajenas = $actor->esAdministradorPlataforma() ? [] : array_values(array_diff($actuales, $permitidas));
+        $resultado = array_values(array_unique([...$ids, ...$ajenas]));
+
+        DB::transaction(function () use ($usuario, $resultado): void {
+            $usuario->sedesAsignadas()->sync($resultado);
+            $this->reajustarSedePorDefecto($usuario);
+        });
+
+        $this->revocarAccesos($usuario);
+
+        return $usuario->refresh();
+    }
+
+    /**
+     * Mantiene users.id_desguace (sede por defecto) dentro de las sedes asignadas.
+     */
+    private function reajustarSedePorDefecto(User $usuario): void
+    {
+        $sedes = DB::table('desguace_user')->where('user_id', $usuario->getKey())->orderBy('id_desguace')->pluck('id_desguace');
+
+        if ($sedes->isEmpty()) {
+            $nueva = null;
+        } elseif ($usuario->id_desguace !== null && $sedes->contains($usuario->id_desguace)) {
+            return;
+        } else {
+            $nueva = $sedes->first();
+        }
+
+        $usuario->id_desguace = $nueva;
+        $usuario->saveQuietly();
     }
 
     /**

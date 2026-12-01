@@ -46,10 +46,12 @@ class DesguaceController extends Controller
 
         $administradores = $mostrarAdministrador
             ? User::role(RoleSeeder::ADMIN_DESGUACE)
-                ->whereIn('id_desguace', $desguaces->getCollection()->modelKeys())
-                ->orderBy('name')
+                ->join('desguace_user', 'desguace_user.user_id', '=', 'users.id')
+                ->whereIn('desguace_user.id_desguace', $desguaces->getCollection()->modelKeys())
+                ->select('users.*', 'desguace_user.id_desguace as id_sede')
+                ->orderBy('users.name')
                 ->get()
-                ->groupBy('id_desguace')
+                ->groupBy('id_sede')
             : collect();
 
         return view('desguaces.index', [
@@ -125,7 +127,7 @@ class DesguaceController extends Controller
             'patios' => $sinAlcance($desguace->patios()),
             'vehículos' => $sinAlcance($desguace->vehiculos()),
             'categorías' => $sinAlcance($desguace->categorias()),
-            'usuarios' => $desguace->usuarios()->count(),
+            'usuarios' => User::query()->delDesguace($desguace->id_desguace)->count(),
         ])->filter();
 
         if ($dependientes->isNotEmpty()) {

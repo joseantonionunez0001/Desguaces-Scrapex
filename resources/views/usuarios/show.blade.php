@@ -104,6 +104,23 @@
             @endif
         </x-ui.card>
 
+        @if ($puedeAsignarSedes)
+            <x-ui.card title="Sedes asignadas" subtitle="La cuenta trabaja con una sede activa a la vez, entre estas.">
+                <form method="POST" action="{{ route('admin.usuarios.sedes.update', $usuario) }}" class="space-y-3">
+                    @csrf
+                    @method('PUT')
+                    @foreach ($sedesAsignables as $idSede => $nombreSede)
+                        <label class="flex items-center gap-2 text-sm text-slate-700">
+                            <input type="checkbox" name="sedes[]" value="{{ $idSede }}" @checked($sedesDelUsuario->has($idSede))
+                                class="size-4 rounded border-slate-300 text-blue-900 focus:ring-blue-600">
+                            {{ $nombreSede }}
+                        </label>
+                    @endforeach
+                    <x-form.actions submit="Guardar sedes" class="mt-2" />
+                </form>
+            </x-ui.card>
+        @endif
+
         @if ($puedeCambiarSede)
             <x-ui.card title="Desguace asignado" subtitle="Procedimiento autorizado para cambiar la sede de la cuenta.">
                 <form method="POST" action="{{ route('admin.usuarios.desguace.update', $usuario) }}" class="space-y-4"

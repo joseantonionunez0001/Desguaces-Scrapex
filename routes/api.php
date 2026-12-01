@@ -72,6 +72,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::match(['put', 'patch'], 'usuarios/{id}', [UsuarioApiController::class, 'update'])->middleware('permission:usuarios.editar');
         Route::delete('usuarios/{id}', [UsuarioApiController::class, 'destroy'])->middleware('permission:usuarios.eliminar');
         Route::put('usuarios/{id}/desguace', [UsuarioApiController::class, 'asignarDesguace'])->middleware('permission:usuarios.asignar_desguace');
+        Route::put('usuarios/{id}/sedes', [UsuarioApiController::class, 'asignarSedes'])->middleware('permission:usuarios.asignar_sedes');
         Route::put('usuarios/{id}/rol', [UsuarioApiController::class, 'asignarRol'])->middleware('permission:usuarios.asignar_roles');
         Route::delete('usuarios/{id}/roles/{rol}', [UsuarioApiController::class, 'retirarRol'])->middleware('permission:usuarios.asignar_roles');
 

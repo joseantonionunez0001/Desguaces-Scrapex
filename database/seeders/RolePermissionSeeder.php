@@ -47,7 +47,8 @@ class RolePermissionSeeder extends Seeder
     {
         $crud = PermissionSeeder::RECURSOS_CRUD;
 
-        // PLATAFORMA: configura desguaces y administradores. Sin permisos de inventario.
+        // PLATAFORMA: crea, edita y borra sedes y gestiona cualquier cuenta, rol y sede asignada.
+        // El inventario sigue siendo de las sedes (decision pendiente: ver docs/security/seleccion-de-sede.md).
         Role::findByName(RoleSeeder::PLATAFORMA, 'web')->syncPermissions([
             'desguaces.ver',
             'desguaces.crear',
@@ -55,7 +56,12 @@ class RolePermissionSeeder extends Seeder
             'desguaces.eliminar',
             'desguaces.asignar_administrador',
             'usuarios.ver',
+            'usuarios.crear',
+            'usuarios.editar',
+            'usuarios.eliminar',
+            'usuarios.asignar_roles',
             'usuarios.asignar_desguace',
+            'usuarios.asignar_sedes',
         ]);
 
         // ADMIN_DESGUACE: todo el inventario de su sede y su equipo (gerentes y operarios).
@@ -77,6 +83,7 @@ class RolePermissionSeeder extends Seeder
             'usuarios.editar',
             'usuarios.eliminar',
             'usuarios.asignar_roles',
+            'usuarios.asignar_sedes',
             'registro_sistema.ver',
             'registro_sistema.crear',
         );
