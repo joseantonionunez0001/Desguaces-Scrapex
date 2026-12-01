@@ -11,7 +11,7 @@ class ModuloApiController extends Controller
     // GET /api/modulos
     public function index()
     {
-        $modulos = Modulo::with('desguace')->get();
+        $modulos = Modulo::with('desguace')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $modulos,
@@ -34,7 +34,7 @@ class ModuloApiController extends Controller
     public function store(Request $request)
     {
         $datos = $request->validate([
-            'id_desguace' => 'required|exists:desguaces,id_desguace',
+            'id_desguace' => 'required|integer|exists:desguaces,id_desguace',
             'nombre_modulo' => 'required|string|max:255',
         ]);
 
@@ -55,7 +55,7 @@ class ModuloApiController extends Controller
         $modulo = Modulo::findOrFail($id);
 
         $datos = $request->validate([
-            'id_desguace' => 'required|exists:desguaces,id_desguace',
+            'id_desguace' => 'required|integer|exists:desguaces,id_desguace',
             'nombre_modulo' => 'required|string|max:255',
         ]);
 

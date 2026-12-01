@@ -7,7 +7,9 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class UsuarioApiController extends Controller
 {
@@ -15,7 +17,7 @@ class UsuarioApiController extends Controller
     public function index()
     {
         // El modelo User oculta password y remember_token, no se exponen aquí
-        $usuarios = User::with(['desguace', 'roles'])->get();
+        $usuarios = User::with(['desguace', 'roles'])->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $usuarios,
@@ -37,12 +39,14 @@ class UsuarioApiController extends Controller
     // POST /api/usuarios
     public function store(Request $request)
     {
+        $this->normalizarCorreo($request);
+
         // Los roles no se aceptan aquí: se asignan con asignarRol().
         $datos = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
-            'password' => 'required|string|min:8',
-            'id_desguace' => 'nullable|exists:desguaces,id_desguace',
+            'password' => ['required', 'string', Password::defaults()],
+            'id_desguace' => 'nullable|integer|exists:desguaces,id_desguace',
         ]);
 
         // El cast 'hashed' del modelo se encarga de hashear la contraseña
@@ -63,6 +67,7 @@ class UsuarioApiController extends Controller
     public function update(Request $request, string $id)
     {
         $usuario = User::findOrFail($id);
+        $this->normalizarCorreo($request);
 
         $datos = $request->validate([
             'name' => 'sometimes|required|string|max:255',
@@ -73,8 +78,8 @@ class UsuarioApiController extends Controller
                 'max:255',
                 Rule::unique('users', 'email')->ignore($usuario->getKey(), $usuario->getKeyName()),
             ],
-            'password' => 'sometimes|required|string|min:8',
-            'id_desguace' => 'sometimes|nullable|exists:desguaces,id_desguace',
+            'password' => ['sometimes', 'required', 'string', Password::defaults()],
+            'id_desguace' => 'sometimes|nullable|integer|exists:desguaces,id_desguace',
         ]);
 
         if (array_key_exists('name', $datos)) {
@@ -85,6 +90,8 @@ class UsuarioApiController extends Controller
         }
         if (array_key_exists('password', $datos)) {
             $usuario->password = $datos['password'];
+            // Cambiar la contrasena invalida los tokens de API ya emitidos.
+            $usuario->tokens()->delete();
         }
         if (array_key_exists('id_desguace', $datos)) {
             $usuario->id_desguace = $datos['id_desguace'];
@@ -129,6 +136,7 @@ class UsuarioApiController extends Controller
 
         // syncRoles deja al usuario con exactamente ese rol.
         $usuario->syncRoles([$datos['rol']]);
+        $usuario->tokens()->delete();
 
         return response()->json([
             'data' => $usuario->load(['desguace', 'roles']),
@@ -163,11 +171,20 @@ class UsuarioApiController extends Controller
         }
 
         $usuario->removeRole($rol);
+        $usuario->tokens()->delete();
 
         return response()->json([
             'data' => $usuario->load(['desguace', 'roles']),
             'success' => 1
         ], 200);
+    }
+
+    // El correo se guarda siempre en minusculas y sin espacios alrededor.
+    private function normalizarCorreo(Request $request): void
+    {
+        if (is_string($request->input('email'))) {
+            $request->merge(['email' => Str::lower(trim($request->input('email')))]);
+        }
     }
 
     private function prohibido(string $mensaje): JsonResponse

@@ -12,7 +12,7 @@ class VehiculoApiController extends Controller
     // GET /api/vehiculos
     public function index()
     {
-        $vehiculos = Vehiculo::with('desguace')->get();
+        $vehiculos = Vehiculo::with('desguace')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $vehiculos,
@@ -35,7 +35,7 @@ class VehiculoApiController extends Controller
     public function store(Request $request)
     {
         $datos = $request->validate([
-            'id_desguace' => 'required|exists:desguaces,id_desguace',
+            'id_desguace' => 'required|integer|exists:desguaces,id_desguace',
             'matricula' => 'required|string|max:20|unique:vehiculos,matricula',
             'marca' => 'required|string|max:255',
             'modelo' => 'required|string|max:255',
@@ -66,7 +66,7 @@ class VehiculoApiController extends Controller
         $vehiculo = Vehiculo::findOrFail($id);
 
         $datos = $request->validate([
-            'id_desguace' => 'required|exists:desguaces,id_desguace',
+            'id_desguace' => 'required|integer|exists:desguaces,id_desguace',
             'matricula' => [
                 'required',
                 'string',

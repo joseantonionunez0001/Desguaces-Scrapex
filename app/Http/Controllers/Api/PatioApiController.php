@@ -11,7 +11,7 @@ class PatioApiController extends Controller
     // GET /api/patios
     public function index()
     {
-        $patios = Patio::with('desguace')->get();
+        $patios = Patio::with('desguace')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $patios,
@@ -34,7 +34,7 @@ class PatioApiController extends Controller
     public function store(Request $request)
     {
         $datos = $request->validate([
-            'id_desguace' => 'required|exists:desguaces,id_desguace',
+            'id_desguace' => 'required|integer|exists:desguaces,id_desguace',
             'codigo' => 'required|string|max:50',
             'nombre' => 'required|string|max:255',
         ]);
@@ -57,7 +57,7 @@ class PatioApiController extends Controller
         $patio = Patio::findOrFail($id);
 
         $datos = $request->validate([
-            'id_desguace' => 'required|exists:desguaces,id_desguace',
+            'id_desguace' => 'required|integer|exists:desguaces,id_desguace',
             'codigo' => 'required|string|max:50',
             'nombre' => 'required|string|max:255',
         ]);

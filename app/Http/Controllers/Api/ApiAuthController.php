@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class ApiAuthController extends Controller
 {
@@ -18,10 +19,13 @@ class ApiAuthController extends Controller
             'password' => 'required|string',
         ]);
 
-        $usuario = User::where('email', $datos['email'])->first();
+        $email = Str::lower(trim($datos['email']));
+        $usuario = User::where('email', $email)->first();
 
         // Mismo mensaje tanto si el correo no existe como si la contraseña es incorrecta.
-        if (! $usuario || ! Hash::check($datos['password'], $usuario->password)) {
+        // Siempre se calcula un hash (aunque el correo no exista) para no revelar cuentas por tiempo de respuesta.
+        $hash = $usuario?->password ?? Hash::make(Str::random(16));
+        if (! Hash::check($datos['password'], $hash) || ! $usuario) {
             return response()->json([
                 'data' => 'Credenciales no válidas',
                 'success' => 0

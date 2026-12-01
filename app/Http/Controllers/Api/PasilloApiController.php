@@ -11,7 +11,7 @@ class PasilloApiController extends Controller
     // GET /api/pasillos
     public function index()
     {
-        $pasillos = Pasillo::with('modulo')->get();
+        $pasillos = Pasillo::with('modulo')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $pasillos,
@@ -34,7 +34,7 @@ class PasilloApiController extends Controller
     public function store(Request $request)
     {
         $datos = $request->validate([
-            'id_modulo' => 'required|exists:modulos,id_modulo',
+            'id_modulo' => 'required|integer|exists:modulos,id_modulo',
             'numero_pasillo' => 'required|string|max:50',
         ]);
 
@@ -55,7 +55,7 @@ class PasilloApiController extends Controller
         $pasillo = Pasillo::findOrFail($id);
 
         $datos = $request->validate([
-            'id_modulo' => 'required|exists:modulos,id_modulo',
+            'id_modulo' => 'required|integer|exists:modulos,id_modulo',
             'numero_pasillo' => 'required|string|max:50',
         ]);
 

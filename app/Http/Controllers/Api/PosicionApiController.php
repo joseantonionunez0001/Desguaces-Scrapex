@@ -11,7 +11,7 @@ class PosicionApiController extends Controller
     // GET /api/posiciones
     public function index()
     {
-        $posiciones = Posicion::with('fila')->get();
+        $posiciones = Posicion::with('fila')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $posiciones,
@@ -34,9 +34,9 @@ class PosicionApiController extends Controller
     public function store(Request $request)
     {
         $datos = $request->validate([
-            'id_fila' => 'required|exists:filas,id_fila',
+            'id_fila' => 'required|integer|exists:filas,id_fila',
             'numero_posicion' => 'required|string|max:50',
-            'capacidad_maxima' => 'required|integer|min:1',
+            'capacidad_maxima' => 'required|integer|min:1|max:4294967295',
         ]);
 
         $posicion = new Posicion();
@@ -57,9 +57,9 @@ class PosicionApiController extends Controller
         $posicion = Posicion::findOrFail($id);
 
         $datos = $request->validate([
-            'id_fila' => 'required|exists:filas,id_fila',
+            'id_fila' => 'required|integer|exists:filas,id_fila',
             'numero_posicion' => 'required|string|max:50',
-            'capacidad_maxima' => 'required|integer|min:1',
+            'capacidad_maxima' => 'required|integer|min:1|max:4294967295',
         ]);
 
         $posicion->id_fila = $datos['id_fila'];

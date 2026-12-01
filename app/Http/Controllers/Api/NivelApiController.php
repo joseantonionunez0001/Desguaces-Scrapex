@@ -11,7 +11,7 @@ class NivelApiController extends Controller
     // GET /api/niveles
     public function index()
     {
-        $niveles = Nivel::with('posicion')->get();
+        $niveles = Nivel::with('posicion')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $niveles,
@@ -34,7 +34,7 @@ class NivelApiController extends Controller
     public function store(Request $request)
     {
         $datos = $request->validate([
-            'id_posicion' => 'required|exists:posiciones,id_posicion',
+            'id_posicion' => 'required|integer|exists:posiciones,id_posicion',
             'numero_nivel' => 'required|string|max:50',
         ]);
 
@@ -55,7 +55,7 @@ class NivelApiController extends Controller
         $nivel = Nivel::findOrFail($id);
 
         $datos = $request->validate([
-            'id_posicion' => 'required|exists:posiciones,id_posicion',
+            'id_posicion' => 'required|integer|exists:posiciones,id_posicion',
             'numero_nivel' => 'required|string|max:50',
         ]);
 

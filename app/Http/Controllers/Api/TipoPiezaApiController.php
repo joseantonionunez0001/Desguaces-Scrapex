@@ -11,7 +11,7 @@ class TipoPiezaApiController extends Controller
     // GET /api/tipo-piezas
     public function index()
     {
-        $tiposPieza = TipoPieza::with('categoriaRelacionada')->get();
+        $tiposPieza = TipoPieza::with('categoriaRelacionada')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $tiposPieza,
@@ -37,7 +37,7 @@ class TipoPiezaApiController extends Controller
             'nombre' => 'required|string|max:255',
             'fabricante' => 'required|string|max:255',
             'categoria' => 'required|string|max:255',
-            'id_categoria' => 'required|exists:categorias,categoria_id',
+            'id_categoria' => 'required|integer|exists:categorias,categoria_id',
         ]);
 
         $tipoPieza = new TipoPieza();
@@ -62,7 +62,7 @@ class TipoPiezaApiController extends Controller
             'nombre' => 'required|string|max:255',
             'fabricante' => 'required|string|max:255',
             'categoria' => 'required|string|max:255',
-            'id_categoria' => 'required|exists:categorias,categoria_id',
+            'id_categoria' => 'required|integer|exists:categorias,categoria_id',
         ]);
 
         $tipoPieza->nombre = $datos['nombre'];

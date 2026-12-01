@@ -11,7 +11,7 @@ class FilaApiController extends Controller
     // GET /api/filas
     public function index()
     {
-        $filas = Fila::with('sector')->get();
+        $filas = Fila::with('sector')->paginate($this->porPagina())->items();
 
         return response()->json([
             'data' => $filas,
@@ -34,7 +34,7 @@ class FilaApiController extends Controller
     public function store(Request $request)
     {
         $datos = $request->validate([
-            'id_sector' => 'required|exists:sectores,id_sector',
+            'id_sector' => 'required|integer|exists:sectores,id_sector',
             'numero_fila' => 'required|string|max:50',
         ]);
 
@@ -55,7 +55,7 @@ class FilaApiController extends Controller
         $fila = Fila::findOrFail($id);
 
         $datos = $request->validate([
-            'id_sector' => 'required|exists:sectores,id_sector',
+            'id_sector' => 'required|integer|exists:sectores,id_sector',
             'numero_fila' => 'required|string|max:50',
         ]);
 
