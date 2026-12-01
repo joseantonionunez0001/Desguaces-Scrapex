@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Models\Scopes\AlcanceDesguaceScope;
 use App\Support\Acceso;
 use Database\Factories\UserFactory;
 use Database\Seeders\RoleSeeder;
@@ -11,10 +12,12 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -36,6 +39,25 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // users.id_desguace es la sede por defecto y siempre forma parte de las sedes asignadas.
+        static::saved(function (User $usuario): void {
+            if ($usuario->id_desguace !== null && ($usuario->wasRecentlyCreated || $usuario->wasChanged('id_desguace'))) {
+                $usuario->sedesAsignadas()->syncWithoutDetaching([$usuario->id_desguace]);
+            }
+        });
+    }
+
+    // Sedes asignadas al usuario (tabla desguace_user). Solo sedes no eliminadas.
+    // Se quita el alcance por sede porque la relacion ya esta limitada por la tabla pivote.
+    public function sedesAsignadas(): BelongsToMany
+    {
+        return $this->belongsToMany(Desguace::class, 'desguace_user', 'user_id', 'id_desguace', 'id', 'id_desguace')
+            ->withTimestamps()
+            ->withoutGlobalScope(AlcanceDesguaceScope::class);
     }
 
     public function desguace(): BelongsTo
@@ -75,9 +97,22 @@ class User extends Authenticatable
         return Acceso::desguaceId($this);
     }
 
+    // true si la sede esta entre las asignadas al usuario (tabla pivote).
+    public function perteneceASede(int $idDesguace): bool
+    {
+        return DB::table('desguace_user')
+            ->where('user_id', $this->getKey())
+            ->where('id_desguace', $idDesguace)
+            ->exists();
+    }
+
     // Cuentas de una sede. No es un scope global: el login debe poder encontrar cualquier cuenta.
     public function scopeDelDesguace(Builder $consulta, int $idDesguace): void
     {
-        $consulta->where($consulta->getModel()->qualifyColumn('id_desguace'), $idDesguace);
+        // Pertenece a la sede si esta en la tabla pivote (la sede por defecto tambien se registra alli).
+        $consulta->whereIn(
+            $consulta->getModel()->qualifyColumn('id'),
+            DB::table('desguace_user')->select('user_id')->where('id_desguace', $idDesguace)
+        );
     }
 }
