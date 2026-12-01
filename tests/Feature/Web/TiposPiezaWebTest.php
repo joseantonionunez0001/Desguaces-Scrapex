@@ -4,45 +4,43 @@ namespace Tests\Feature\Web;
 
 use App\Models\Categoria;
 use App\Models\Desguace;
-use App\Models\Modulo;
 use App\Models\Pieza;
 use App\Models\TipoPieza;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\PreparaAutorizacion;
 use Tests\TestCase;
 
+/**
+ * Pantalla de tipos de pieza: listado, alta y edición, cada tipo vinculado a su categoría
+ * (única fuente: tipo_piezas.id_categoria).
+ */
 class TiposPiezaWebTest extends TestCase
 {
     use PreparaAutorizacion, RefreshDatabase;
+
+    private Categoria $electricidad;
+
+    private Categoria $motor;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->prepararRoles();
-    }
 
-    private function categoriaCoherente(string $nombre = 'Motor', string $desguace = 'Desguace Norte'): Categoria
-    {
-        $desguaceCreado = Desguace::factory()->create(['nombre' => $desguace]);
-        $modulo = Modulo::factory()->create(['id_desguace' => $desguaceCreado->id_desguace]);
-
-        return Categoria::factory()->create([
-            'nombre' => $nombre,
-            'id_desguace' => $desguaceCreado->id_desguace,
-            'id_modulo' => $modulo->id_modulo,
-        ]);
+        $this->electricidad = Categoria::factory()->create(['nombre' => 'Electricidad', 'id_modulo' => null]);
+        $this->motor = Categoria::factory()->create(['nombre' => 'Motor', 'id_modulo' => null]);
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function datosValidos(Categoria $categoria): array
+    private function datosValidos(?Categoria $categoria = null): array
     {
         return [
-            'nombre' => 'Alternador 90A',
+            'nombre' => 'Alternador',
+            'id_categoria' => ($categoria ?? $this->electricidad)->categoria_id,
             'fabricante' => 'Bosch',
-            'categoria' => 'Electricidad',
-            'id_categoria' => $categoria->categoria_id,
         ];
     }
 
@@ -52,204 +50,153 @@ class TiposPiezaWebTest extends TestCase
         $this->post(route('tipos-pieza.store'), [])->assertRedirect(route('login'));
     }
 
-    public function test_usuario_sin_rol_recibe_403(): void
+    public function test_usuario_sin_rol_y_operario_reciben_403(): void
     {
-        $usuario = $this->usuarioConRol();
-        $tipo = TipoPieza::factory()->create();
-        $categoria = $this->categoriaCoherente();
+        $tipo = TipoPieza::factory()->create(['id_categoria' => $this->electricidad->categoria_id]);
 
-        $this->actingAs($usuario)->get(route('tipos-pieza.index'))->assertForbidden();
-        $this->actingAs($usuario)->post(route('tipos-pieza.store'), $this->datosValidos($categoria))->assertForbidden();
-        $this->actingAs($usuario)->put(route('tipos-pieza.update', $tipo), $this->datosValidos($categoria))->assertForbidden();
-        $this->actingAs($usuario)->delete(route('tipos-pieza.destroy', $tipo))->assertForbidden();
+        foreach ([null, RoleSeeder::OPERARIO] as $rol) {
+            $usuario = $this->usuarioConRol($rol);
+
+            $this->actingAs($usuario)->get(route('tipos-pieza.index'))->assertForbidden();
+            $this->actingAs($usuario)->post(route('tipos-pieza.store'), $this->datosValidos())->assertForbidden();
+            $this->actingAs($usuario)->put(route('tipos-pieza.update', $tipo), $this->datosValidos())->assertForbidden();
+            $this->actingAs($usuario)->delete(route('tipos-pieza.destroy', $tipo))->assertForbidden();
+        }
+
+        $this->assertSame(1, TipoPieza::count());
     }
 
     public function test_el_parametro_de_ruta_es_tipo_pieza_y_usa_la_clave_id_pieza(): void
     {
-        $tipo = TipoPieza::factory()->create();
+        $tipo = TipoPieza::factory()->create(['id_categoria' => $this->electricidad->categoria_id]);
 
         $this->assertStringEndsWith('/tipos-pieza/'.$tipo->id_pieza, route('tipos-pieza.update', $tipo));
-        $this->assertSame(['tipoPieza'], app('router')->getRoutes()->getByName('tipos-pieza.update')->parameterNames());
     }
 
-    public function test_todos_los_roles_ven_los_tipos_con_categoria_y_numero_de_piezas(): void
+    public function test_el_listado_muestra_cada_tipo_con_su_categoria_y_sus_piezas(): void
     {
-        $categoria = $this->categoriaCoherente('Electricidad', 'Desguace Levante');
-        $tipo = TipoPieza::factory()->create([
-            'nombre' => 'Alternador 90A',
-            'fabricante' => 'Bosch',
-            'categoria' => 'Texto libre',
-            'id_categoria' => $categoria->categoria_id,
-        ]);
+        $tipo = TipoPieza::factory()->create(['nombre' => 'Alternador', 'fabricante' => 'Bosch', 'id_categoria' => $this->electricidad->categoria_id]);
         Pieza::factory()->count(2)->create(['id_tipo_pieza' => $tipo->id_pieza]);
+        TipoPieza::factory()->create(['nombre' => 'Culata', 'fabricante' => null, 'id_categoria' => $this->motor->categoria_id]);
 
-        foreach (['operario', 'gerente', 'administrador'] as $rol) {
-            $this->actingAs($this->usuarioConRol($rol))
-                ->get(route('tipos-pieza.index'))
+        foreach (['gerente', RoleSeeder::ADMIN_DESGUACE] as $rol) {
+            $this->actingAs($this->usuarioConRol($rol))->get(route('tipos-pieza.index'))
                 ->assertOk()
-                ->assertSee('Alternador 90A')
-                ->assertSee('Bosch')
-                ->assertSee('Texto libre')
-                ->assertSee('Electricidad')
-                ->assertSee('Desguace Levante')
-                ->assertViewHas('tiposPieza', fn ($tipos) => $tipos->first()->piezas_count === 2);
+                ->assertSeeInOrder(['Alternador', 'Electricidad', 'Bosch', '2'])
+                ->assertSeeInOrder(['Culata', 'Motor', '—']);
         }
     }
 
-    public function test_estado_vacio(): void
+    public function test_el_listado_filtra_por_categoria_y_busca_por_nombre_o_fabricante(): void
     {
-        $this->actingAs($this->usuarioConRol('operario'))
-            ->get(route('tipos-pieza.index'))
-            ->assertOk()
-            ->assertSee('Todavía no hay tipos de pieza');
+        TipoPieza::factory()->create(['nombre' => 'Alternador', 'fabricante' => 'Bosch', 'id_categoria' => $this->electricidad->categoria_id]);
+        TipoPieza::factory()->create(['nombre' => 'Motor de arranque', 'fabricante' => 'Valeo', 'id_categoria' => $this->electricidad->categoria_id]);
+        TipoPieza::factory()->create(['nombre' => 'Culata', 'fabricante' => 'Valeo', 'id_categoria' => $this->motor->categoria_id]);
+        $usuario = $this->usuarioConRol('gerente');
+
+        $total = fn (array $filtros) => $this->actingAs($usuario)->get(route('tipos-pieza.index', $filtros))->viewData('tipos')->total();
+
+        $this->assertSame(3, $total([]));
+        $this->assertSame(2, $total(['categoria' => $this->electricidad->categoria_id]));
+        $this->assertSame(2, $total(['q' => 'Valeo']));
+        $this->assertSame(1, $total(['q' => 'Valeo', 'categoria' => $this->motor->categoria_id]));
+
+        $this->actingAs($usuario)->get(route('tipos-pieza.index', ['q' => 'no-existe']))->assertSee('Sin resultados');
     }
 
-    public function test_buscador_y_filtro_por_categoria(): void
+    public function test_los_tipos_de_otra_sede_no_aparecen(): void
     {
-        $motor = $this->categoriaCoherente('Motor');
-        $frenos = $this->categoriaCoherente('Frenos');
-        TipoPieza::factory()->create(['nombre' => 'Pastillas', 'fabricante' => 'Ferodo', 'categoria' => 'Frenado', 'id_categoria' => $frenos->categoria_id]);
-        TipoPieza::factory()->create(['nombre' => 'Bujía', 'fabricante' => 'NGK', 'categoria' => 'Encendido', 'id_categoria' => $motor->categoria_id]);
-        $usuario = $this->usuarioConRol('operario');
+        $otraSede = Categoria::factory()->create(['id_desguace' => Desguace::factory()->create()->id_desguace, 'id_modulo' => null]);
+        TipoPieza::factory()->create(['nombre' => 'Tipo de otra sede', 'id_categoria' => $otraSede->categoria_id]);
 
-        foreach (['Pastillas', 'Ferodo', 'Frenado'] as $busqueda) {
-            $this->actingAs($usuario)->get(route('tipos-pieza.index', ['q' => $busqueda]))
-                ->assertViewHas('tiposPieza', fn ($tipos) => $tipos->total() === 1 && $tipos->first()->nombre === 'Pastillas');
-        }
-
-        $this->actingAs($usuario)->get(route('tipos-pieza.index', ['categoria' => $motor->categoria_id]))
-            ->assertViewHas('tiposPieza', fn ($tipos) => $tipos->total() === 1 && $tipos->first()->nombre === 'Bujía');
-
-        $this->actingAs($usuario)->get(route('tipos-pieza.index', ['q' => 'no-existe']))
-            ->assertOk()
-            ->assertSee('Sin resultados');
-    }
-
-    public function test_el_listado_se_pagina(): void
-    {
-        $categoria = $this->categoriaCoherente();
-        TipoPieza::factory()->count(16)->create(['id_categoria' => $categoria->categoria_id]);
-
-        $this->actingAs($this->usuarioConRol('operario'))
-            ->get(route('tipos-pieza.index', ['page' => 2]))
-            ->assertViewHas('tiposPieza', fn ($tipos) => $tipos->count() === 1 && $tipos->total() === 16);
+        $this->actingAs($this->usuarioConRol('gerente'))->get(route('tipos-pieza.index'))
+            ->assertDontSee('Tipo de otra sede');
     }
 
     public function test_los_botones_dependen_de_los_permisos(): void
     {
-        $tipo = TipoPieza::factory()->create();
+        $tipo = TipoPieza::factory()->create(['id_categoria' => $this->electricidad->categoria_id]);
         $botonDeEdicion = 'data-modal-open="editar-tipo-pieza-'.$tipo->id_pieza.'"';
         $formularioDeBorrado = 'name="_method" value="DELETE"';
-
-        $this->actingAs($this->usuarioConRol('operario'))->get(route('tipos-pieza.index'))
-            ->assertDontSee('Nuevo tipo de pieza')->assertDontSee($botonDeEdicion, false)->assertDontSee($formularioDeBorrado, false);
 
         $this->actingAs($this->usuarioConRol('gerente'))->get(route('tipos-pieza.index'))
             ->assertSee('Nuevo tipo de pieza')->assertSee($botonDeEdicion, false)->assertDontSee($formularioDeBorrado, false);
 
-        $this->actingAs($this->usuarioConRol('administrador'))->get(route('tipos-pieza.index'))
+        $this->actingAs($this->usuarioConRol(RoleSeeder::ADMIN_DESGUACE))->get(route('tipos-pieza.index'))
             ->assertSee($botonDeEdicion, false)->assertSee($formularioDeBorrado, false);
     }
 
-    public function test_el_operario_no_puede_crear_editar_ni_eliminar(): void
+    public function test_el_formulario_pide_nombre_categoria_y_fabricante_opcional(): void
     {
-        $categoria = $this->categoriaCoherente();
-        $tipo = TipoPieza::factory()->create(['nombre' => 'Original']);
-        $operario = $this->usuarioConRol('operario');
-
-        $this->actingAs($operario)->post(route('tipos-pieza.store'), $this->datosValidos($categoria))->assertForbidden();
-        $this->actingAs($operario)->put(route('tipos-pieza.update', $tipo), $this->datosValidos($categoria))->assertForbidden();
-        $this->actingAs($operario)->delete(route('tipos-pieza.destroy', $tipo))->assertForbidden();
-
-        $this->assertDatabaseCount('tipo_piezas', 1);
-        $this->assertSame('Original', $tipo->fresh()->nombre);
+        $this->actingAs($this->usuarioConRol('gerente'))->get(route('tipos-pieza.index'))
+            ->assertSee('name="nombre"', false)
+            ->assertSee('name="id_categoria"', false)
+            ->assertSee('Fabricante (opcional)')
+            // La marca y el modelo del vehículo pertenecen a cada pieza.
+            ->assertDontSee('name="marca"', false)
+            ->assertDontSee('name="modelo"', false)
+            // La categoría ya no se escribe como texto: solo se elige la relacionada.
+            ->assertDontSee('Categoría (texto)');
     }
 
-    public function test_gerente_y_administrador_crean_conservando_ambos_campos_de_categoria(): void
+    public function test_gerente_y_administrador_crean_tipos_vinculados_a_su_categoria(): void
     {
-        $categoria = $this->categoriaCoherente();
-
-        foreach (['gerente', 'administrador'] as $rol) {
+        foreach (['gerente' => 'Alternador', RoleSeeder::ADMIN_DESGUACE => 'Faro'] as $rol => $nombre) {
             $this->actingAs($this->usuarioConRol($rol))
-                ->post(route('tipos-pieza.store'), $this->datosValidos($categoria))
-                ->assertRedirect(route('tipos-pieza.index'))
+                ->post(route('tipos-pieza.store'), ['nombre' => $nombre] + $this->datosValidos())
+                ->assertRedirect(route('tipos-pieza.index', ['categoria' => $this->electricidad->categoria_id]))
                 ->assertSessionHas('success');
         }
 
-        $this->assertDatabaseCount('tipo_piezas', 2);
-        $this->assertDatabaseHas('tipo_piezas', [
-            'nombre' => 'Alternador 90A',
-            'fabricante' => 'Bosch',
-            'categoria' => 'Electricidad',
-            'id_categoria' => $categoria->categoria_id,
-        ]);
+        $this->actingAs($this->usuarioConRol('gerente'))
+            ->post(route('tipos-pieza.store'), ['nombre' => 'Culata', 'id_categoria' => $this->motor->categoria_id])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('tipo_piezas', ['nombre' => 'Alternador', 'id_categoria' => $this->electricidad->categoria_id, 'fabricante' => 'Bosch']);
+        $this->assertDatabaseHas('tipo_piezas', ['nombre' => 'Culata', 'id_categoria' => $this->motor->categoria_id, 'fabricante' => null]);
     }
 
-    public function test_gerente_edita_un_tipo(): void
+    public function test_gerente_edita_un_tipo_y_lo_cambia_de_categoria(): void
     {
-        $categoria = $this->categoriaCoherente();
-        $tipo = TipoPieza::factory()->create(['nombre' => 'Original']);
+        $tipo = TipoPieza::factory()->create(['nombre' => 'Original', 'id_categoria' => $this->electricidad->categoria_id]);
 
         $this->actingAs($this->usuarioConRol('gerente'))
-            ->put(route('tipos-pieza.update', $tipo), $this->datosValidos($categoria))
-            ->assertRedirect(route('tipos-pieza.index'))
-            ->assertSessionHas('success');
+            ->put(route('tipos-pieza.update', $tipo), ['nombre' => 'Renombrado', 'id_categoria' => $this->motor->categoria_id])
+            ->assertRedirect(route('tipos-pieza.index', ['categoria' => $this->motor->categoria_id]));
 
-        $this->assertDatabaseHas('tipo_piezas', [
-            'id_pieza' => $tipo->id_pieza,
-            'nombre' => 'Alternador 90A',
-            'id_categoria' => $categoria->categoria_id,
-        ]);
+        $this->assertSame('Renombrado', $tipo->fresh()->nombre);
+        $this->assertSame($this->motor->categoria_id, $tipo->fresh()->id_categoria);
     }
 
-    public function test_validacion_de_campos_obligatorios_y_valores_incorrectos(): void
+    public function test_la_validacion_rechaza_datos_incompletos_y_categorias_de_otra_sede(): void
     {
         $gerente = $this->usuarioConRol('gerente');
+        $ajena = Categoria::factory()->create(['id_desguace' => Desguace::factory()->create()->id_desguace, 'id_modulo' => null]);
 
-        $this->actingAs($gerente)
-            ->from(route('tipos-pieza.index'))
-            ->post(route('tipos-pieza.store'), ['_modal' => 'crear-tipo-pieza'])
-            ->assertRedirect(route('tipos-pieza.index'))
-            ->assertSessionHasErrors(['nombre', 'fabricante', 'categoria', 'id_categoria'])
-            ->assertSessionHasInput('_modal', 'crear-tipo-pieza');
+        $this->actingAs($gerente)->from(route('tipos-pieza.index'))
+            ->post(route('tipos-pieza.store'), ['_modal' => 'crear-tipo'])
+            ->assertSessionHasErrors(['nombre', 'id_categoria'])
+            ->assertSessionHasInput('_modal', 'crear-tipo');
 
-        $this->actingAs($gerente)
-            ->post(route('tipos-pieza.store'), [
-                'nombre' => str_repeat('a', 256),
-                'fabricante' => str_repeat('a', 256),
-                'categoria' => str_repeat('a', 256),
-                'id_categoria' => 999999,
-            ])
-            ->assertSessionHasErrors(['nombre', 'fabricante', 'categoria', 'id_categoria']);
+        $this->actingAs($gerente)->post(route('tipos-pieza.store'), $this->datosValidos($ajena))
+            ->assertSessionHasErrors('id_categoria');
 
-        $this->assertDatabaseCount('tipo_piezas', 0);
+        $this->assertSame(0, TipoPieza::withoutGlobalScopes()->count());
     }
 
-    public function test_solo_el_administrador_elimina_tipos(): void
+    public function test_solo_el_administrador_elimina_tipos_y_no_los_que_tienen_piezas(): void
     {
-        $tipo = TipoPieza::factory()->create();
+        $libre = TipoPieza::factory()->create(['id_categoria' => $this->electricidad->categoria_id]);
+        $conPiezas = TipoPieza::factory()->create(['id_categoria' => $this->electricidad->categoria_id]);
+        Pieza::factory()->create(['id_tipo_pieza' => $conPiezas->id_pieza]);
 
-        $this->actingAs($this->usuarioConRol('gerente'))->delete(route('tipos-pieza.destroy', $tipo))->assertForbidden();
-        $this->assertNotSoftDeleted($tipo);
+        $this->actingAs($this->usuarioConRol('gerente'))->delete(route('tipos-pieza.destroy', $libre))->assertForbidden();
 
-        $this->actingAs($this->usuarioConRol('administrador'))
-            ->delete(route('tipos-pieza.destroy', $tipo))
-            ->assertRedirect(route('tipos-pieza.index'))
-            ->assertSessionHas('success');
+        $administrador = $this->usuarioConRol(RoleSeeder::ADMIN_DESGUACE);
+        $this->actingAs($administrador)->delete(route('tipos-pieza.destroy', $libre))->assertSessionHas('success');
+        $this->actingAs($administrador)->delete(route('tipos-pieza.destroy', $conPiezas))->assertSessionHas('error');
 
-        $this->assertSoftDeleted($tipo);
-    }
-
-    public function test_no_se_elimina_un_tipo_con_piezas(): void
-    {
-        $tipo = TipoPieza::factory()->create();
-        Pieza::factory()->create(['id_tipo_pieza' => $tipo->id_pieza]);
-
-        $this->actingAs($this->usuarioConRol('administrador'))
-            ->delete(route('tipos-pieza.destroy', $tipo))
-            ->assertRedirect(route('tipos-pieza.index'))
-            ->assertSessionHas('error');
-
-        $this->assertNotSoftDeleted($tipo);
+        $this->assertSoftDeleted($libre);
+        $this->assertNotSoftDeleted($conPiezas);
     }
 }

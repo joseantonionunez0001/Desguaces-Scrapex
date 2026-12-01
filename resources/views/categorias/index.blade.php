@@ -5,7 +5,7 @@
 @section('content')
     <x-ui.page-header
         title="Categorías"
-        subtitle="Clasificación del inventario por desguace y módulo."
+        subtitle="Clasificación del inventario de tu desguace. Los tipos se crean en «Tipos de pieza» y las piezas en «Piezas»."
         :breadcrumbs="[['label' => 'Inicio', 'url' => route('dashboard')], ['label' => 'Categorías']]">
         @can('categorias.crear')
             <x-slot:actions>
@@ -15,18 +15,17 @@
     </x-ui.page-header>
 
     <x-ui.filters columns="sm:grid-cols-2">
-        <x-form.input name="q" label="Buscar" :value="$filtros['q']" :use-old="false" placeholder="Nombre, desguace, módulo o matrícula" />
-        <x-form.select name="desguace" label="Desguace" :options="$desguaces" :value="$filtros['desguace']" placeholder="Todos" :use-old="false" />
+        <x-form.input name="q" label="Buscar" :value="$filtros['q']" :use-old="false" placeholder="Nombre de la categoría" maxlength="100" />
     </x-ui.filters>
 
     <x-ui.card :padding="false">
         @if ($categorias->isEmpty())
             @if ($hayFiltros)
-                <x-ui.empty-state title="Sin resultados" message="Ninguna categoría coincide con la búsqueda o el filtro aplicados." icon="search">
-                    <x-ui.button :href="route('categorias.index')" variant="outline">Limpiar filtros</x-ui.button>
+                <x-ui.empty-state title="Sin resultados" message="Ninguna categoría coincide con la búsqueda." icon="search">
+                    <x-ui.button :href="route('categorias.index')" variant="outline">Limpiar búsqueda</x-ui.button>
                 </x-ui.empty-state>
             @else
-                <x-ui.empty-state title="Todavía no hay categorías" message="Crea la primera categoría para poder clasificar tipos de pieza y movimientos." icon="tag">
+                <x-ui.empty-state title="Todavía no hay categorías" message="Crea la primera categoría, por ejemplo «Electricidad», «Carrocería» o «Motor»." icon="tag">
                     @can('categorias.crear')
                         <x-ui.button icon="plus" data-modal-open="crear-categoria">Nueva categoría</x-ui.button>
                     @endcan
@@ -37,9 +36,6 @@
                 <x-slot:head>
                     <tr>
                         <th scope="col">Nombre</th>
-                        <th scope="col">Desguace</th>
-                        <th scope="col">Módulo</th>
-                        <th scope="col">Vehículo</th>
                         <th scope="col" class="text-right">Tipos de pieza</th>
                         <th scope="col" class="text-right">Movimientos</th>
                         <th scope="col" class="text-right">Acciones</th>
@@ -48,10 +44,13 @@
                 @foreach ($categorias as $categoria)
                     <tr>
                         <td class="font-medium text-slate-900">{{ $categoria->nombre }}</td>
-                        <td>{{ $categoria->desguace?->nombre ?? '—' }}</td>
-                        <td>{{ $categoria->modulo?->nombre_modulo ?? '—' }}</td>
-                        <td>{{ $categoria->vehiculo?->matricula ?? '—' }}</td>
-                        <td class="text-right tabular-nums">{{ $categoria->tipos_pieza_count }}</td>
+                        <td class="text-right tabular-nums">
+                            @can('tipo_piezas.ver')
+                                <a href="{{ route('tipos-pieza.index', ['categoria' => $categoria->categoria_id]) }}" class="hover:underline">{{ $categoria->tipos_pieza_count }}</a>
+                            @else
+                                {{ $categoria->tipos_pieza_count }}
+                            @endcan
+                        </td>
                         <td class="text-right tabular-nums">{{ $categoria->movimientos_count }}</td>
                         <td>
                             <div class="flex justify-end gap-2">

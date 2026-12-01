@@ -62,9 +62,9 @@ return [
             ],
             [
                 'label' => 'Tipos de pieza',
-                'descripcion' => 'Tipos de pieza y fabricantes.',
+                'descripcion' => 'Tipos de pieza de cada categoría.',
                 'route' => 'tipos-pieza.index',
-                'icon' => 'squares',
+                'icon' => 'cog',
                 'permission' => 'tipo_piezas.ver',
                 'active' => ['tipos-pieza.*'],
             ],
