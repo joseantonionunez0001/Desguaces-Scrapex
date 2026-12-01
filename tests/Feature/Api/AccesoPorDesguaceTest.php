@@ -158,15 +158,20 @@ class AccesoPorDesguaceTest extends TestCase
         $this->putJson($ruta, ['id_usuario' => 999999])->assertStatus(422);
     }
 
-    public function test_la_plataforma_ve_todos_los_desguaces_pero_no_gestiona_equipos(): void
+    public function test_la_plataforma_ve_todos_los_desguaces_y_gestiona_cuentas_en_cualquier_sede(): void
     {
         $this->actuarComo(RoleSeeder::PLATAFORMA);
 
         $this->getJson('/api/desguaces')->assertOk()->assertJsonCount(2, 'data');
+
+        // Sin sede para un rol de desguace: se rechaza. Con sede, la crea en cualquier sede.
         $this->postJson('/api/usuarios', [
             'name' => 'X', 'email' => 'x@test.test', 'password' => 'Clave-Segura-1', 'rol' => 'gerente',
-        ])->assertStatus(403);
-        $this->putJson('/api/usuarios/1/rol', ['rol' => 'gerente'])->assertStatus(403);
+        ])->assertStatus(422);
+        $this->postJson('/api/usuarios', [
+            'name' => 'X', 'email' => 'x@test.test', 'password' => 'Clave-Segura-1', 'rol' => 'gerente',
+            'id_desguace' => $this->sedeB->id_desguace,
+        ])->assertStatus(201)->assertJsonPath('data.id_desguace', $this->sedeB->id_desguace);
     }
 
     public function test_los_roles_locales_no_pueden_crear_desguaces_ni_designar_administradores(): void

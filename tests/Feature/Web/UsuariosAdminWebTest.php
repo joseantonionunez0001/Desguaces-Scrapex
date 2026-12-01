@@ -456,7 +456,7 @@ class UsuariosAdminWebTest extends TestCase
 
     // ---------- Plataforma ----------
 
-    public function test_la_plataforma_ve_todas_las_cuentas_pero_no_crea_equipos_ni_asigna_roles(): void
+    public function test_la_plataforma_ve_todas_las_cuentas_y_gestiona_roles_en_cualquier_sede(): void
     {
         $plataforma = $this->usuarioConRol(RoleSeeder::PLATAFORMA);
         $gerente = $this->usuarioConRol(RoleSeeder::GERENTE, Desguace::factory()->create(['nombre' => 'Desguace Uno']));
@@ -466,15 +466,17 @@ class UsuariosAdminWebTest extends TestCase
             ->assertOk()
             ->assertSee('Desguace Uno')
             ->assertSee('Desguace Dos')
-            ->assertDontSee('Nueva cuenta');
+            ->assertSee('Nueva cuenta');
 
         $this->actingAs($plataforma)->get(route('admin.usuarios.show', $gerente))
             ->assertOk()
             ->assertSee('Cambiar desguace')
-            ->assertDontSee('Cambiar rol');
+            ->assertSee('Cambiar rol');
 
-        $this->actingAs($plataforma)->get(route('admin.usuarios.create'))->assertForbidden();
-        $this->actingAs($plataforma)->put(route('admin.usuarios.rol.update', $gerente), ['rol' => RoleSeeder::OPERARIO])->assertForbidden();
+        $this->actingAs($plataforma)->get(route('admin.usuarios.create'))->assertOk();
+        $this->actingAs($plataforma)->put(route('admin.usuarios.rol.update', $gerente), ['rol' => RoleSeeder::OPERARIO])
+            ->assertRedirect(route('admin.usuarios.show', $gerente));
+        $this->assertTrue($gerente->fresh()->hasRole(RoleSeeder::OPERARIO));
     }
 
     public function test_al_cambiar_la_sede_se_revoca_el_acceso_a_la_anterior(): void

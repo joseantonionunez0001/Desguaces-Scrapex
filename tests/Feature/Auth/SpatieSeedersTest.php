@@ -29,8 +29,8 @@ class SpatieSeedersTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        // 16 recursos x 4 acciones + 7 permisos de usuarios/registro + 2 de plataforma.
-        $this->assertSame(73, Permission::count());
+        // 16 recursos x 4 acciones + 8 permisos de usuarios/registro + 2 de plataforma.
+        $this->assertSame(74, Permission::count());
         $this->assertTrue(Permission::where('name', 'vehiculos.eliminar')->exists());
         $this->assertTrue(Permission::where('name', 'usuarios.asignar_roles')->exists());
         $this->assertTrue(Permission::where('name', 'usuarios.asignar_desguace')->exists());
@@ -57,7 +57,8 @@ class SpatieSeedersTest extends TestCase
         foreach (['vehiculos', 'piezas', 'movimientos', 'modulos', 'ubicaciones_vehiculo'] as $recurso) {
             $this->assertFalse($plataforma->hasPermissionTo("{$recurso}.ver"), "La plataforma no debe ver {$recurso}");
         }
-        $this->assertFalse($plataforma->hasPermissionTo('usuarios.crear'));
+        $this->assertTrue($plataforma->hasPermissionTo('usuarios.crear'));
+        $this->assertTrue($plataforma->hasPermissionTo('usuarios.asignar_roles'));
     }
 
     public function test_el_administrador_de_desguace_gestiona_equipo_e_inventario_pero_no_plataforma(): void
@@ -107,7 +108,7 @@ class SpatieSeedersTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $this->assertSame(count(RoleSeeder::ROLES), Role::count());
-        $this->assertSame(73, Permission::count());
+        $this->assertSame(74, Permission::count());
     }
 
     public function test_sincronizar_permisos_no_modifica_usuarios(): void
@@ -192,7 +193,7 @@ class SpatieSeedersTest extends TestCase
         // PermissionSeeder solo crea permisos, sin asignarlos a nadie.
         $this->seed(PermissionSeeder::class);
 
-        $this->assertSame(73, Permission::count());
+        $this->assertSame(74, Permission::count());
         $this->assertSame(0, Role::count());
     }
 }
