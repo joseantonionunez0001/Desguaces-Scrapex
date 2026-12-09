@@ -1,31 +1,51 @@
-# Requisitos: roles y permisos
+# Requirements Document
 
-Referencia: `DOCUMENTACION_ACCESO_POR_DESGUACE.md` (roles y pantallas) y `database/seeders/RolePermissionSeeder.php` (matriz).
+## Introduction
 
-## Historia 1. Nadie modifica su propia cuenta ni sus roles
+Roles y permisos de Desguaces Scrapex. Define qué puede hacer cada rol, cómo se revocan los accesos cuando cambia la cuenta y qué política de contraseñas se aplica en todas las vías. Referencia: `DOCUMENTACION_ACCESO_POR_DESGUACE.md` (roles y pantallas) y `database/seeders/RolePermissionSeeder.php` (matriz).
 
-Criterios de aceptación:
+## Glossary
 
-1. Ningún usuario edita, da de baja ni cambia sus roles, en web ni en API. Responde 403.
-2. Ningún usuario asigna ni retira roles de administración (`administrador_plataforma`, `administrador_desguace`) desde la gestión de cuentas. Solo lo hacen los flujos de designación de Desguaces.
-3. Un administrador de desguace solo gestiona cuentas de su sede. Las demás responden 404.
+- **Rol de sede**: `administrador_desguace`, `gerente` u `operario`. Solo tienen acceso con una sede asignada.
+- **Plataforma**: rol `administrador_plataforma`. Configura desguaces y no ve inventario.
+- **Revocar accesos**: eliminar los tokens de API y las sesiones guardadas en base de datos de una cuenta.
+- **Política de contraseñas**: `Password::defaults()`, la misma regla en web, API y comandos.
+- **Rol anterior**: `administrador`, conservado sin permisos.
 
-## Historia 2. La contraseña nueva corta los accesos anteriores
+## Requirements
 
-Criterios de aceptación:
+### Requirement 1: Nadie modifica su propia cuenta ni sus roles
 
-1. Al cambiar la contraseña de una cuenta, sus sesiones guardadas en base de datos y sus tokens de API dejan de ser válidos.
-2. El mismo comportamiento en web y en API.
+User story: Como responsable de seguridad, quiero que ninguna cuenta pueda cambiar sus propios roles ni sus datos de acceso, para que los privilegios no se puedan ampliar desde dentro.
 
-## Historia 3. Una cuenta sin sede o con rol anterior no tiene acceso
+#### Acceptance Criteria
 
-Criterios de aceptación:
+1. WHEN un usuario intenta editar, dar de baja o cambiar sus propios roles, en web o en API, THE SYSTEM SHALL responder 403.
+2. WHEN un usuario intenta asignar o retirar roles de administración (`administrador_plataforma`, `administrador_desguace`) desde la gestión de cuentas, THE SYSTEM SHALL rechazar la operación. Solo los flujos de designación de Desguaces pueden hacerlo.
+3. WHEN un administrador de desguace intenta gestionar una cuenta de otra sede, THE SYSTEM SHALL responder 404.
 
-1. El rol `administrador` anterior no tiene permisos.
-2. Una cuenta con rol de sede y sin `id_desguace` ve el aviso y no accede a nada.
+### Requirement 2: La contraseña nueva corta los accesos anteriores
 
-## Historia 4. Las contraseñas cumplen la misma política en todas las vías
+User story: Como usuario, quiero que al cambiar mi contraseña se cierren los accesos anteriores, para que una sesión o un token robado deje de funcionar.
 
-Criterios de aceptación:
+#### Acceptance Criteria
 
-1. Web, API y comandos usan `Password::defaults()`.
+1. WHEN se cambia la contraseña de una cuenta, THE SYSTEM SHALL revocar sus sesiones guardadas en base de datos y sus tokens de API.
+2. THE SYSTEM SHALL aplicar el mismo comportamiento en web y en API.
+
+### Requirement 3: Una cuenta sin sede o con rol anterior no tiene acceso
+
+User story: Como responsable de la plataforma, quiero que las cuentas sin sede válida o con el rol anterior no tengan permisos, para no conceder acceso por error al cambiar la configuración.
+
+#### Acceptance Criteria
+
+1. THE SYSTEM SHALL dar al rol `administrador` anterior cero permisos.
+2. WHEN una cuenta tiene un rol de sede y no tiene `id_desguace`, THE SYSTEM SHALL mostrar el aviso y no permitir el acceso a ningún recurso.
+
+### Requirement 4: Las contraseñas cumplen la misma política en todas las vías
+
+User story: Como responsable de seguridad, quiero que web, API y comandos validen las contraseñas igual, para que no exista una vía más débil que las demás.
+
+#### Acceptance Criteria
+
+1. THE SYSTEM SHALL validar las contraseñas de web, API y comandos con `Password::defaults()`.

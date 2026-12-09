@@ -1,26 +1,39 @@
-# Requisitos: aislamiento por desguace
+# Requirements Document
 
-Referencia: `DOCUMENTACION_ACCESO_POR_DESGUACE.md`.
+## Introduction
 
-## Historia 1. Un usuario solo ve y modifica datos de su sede
+Aislamiento por desguace en Desguaces Scrapex. Cada usuario de una sede ve y modifica solo los datos de su sede, en la API y en la web, y las consultas internas del servicio de inventario también respetan esa sede. Referencia: `DOCUMENTACION_ACCESO_POR_DESGUACE.md`.
 
-Como responsable de un desguace, quiero que mi equipo vea y modifique solo los datos de su sede, para que la información de otros desguaces no se mezcle con la mía.
+## Glossary
 
-Criterios de aceptación:
+- **Sede (desguace)**: el desguace al que pertenece un usuario y sus datos de inventario.
+- **Rol de sede**: `administrador_desguace`, `gerente` u `operario`. Solo acceden con una sede válida.
+- **Plataforma**: rol `administrador_plataforma`. Configura desguaces y no ve inventario.
+- **Hueco**: etiqueta de almacén donde se ubica una pieza.
+- **Registro de sistema**: registro de auditoría de una acción, con usuario, fecha, hora y sede.
+- **Scope por desguace**: filtro global que limita las consultas a la sede del usuario.
 
-1. Un usuario con rol de sede (`administrador_desguace`, `gerente`, `operario`) solo obtiene registros de inventario cuyo desguace coincide con su `users.id_desguace`, en API y web.
-2. Una ficha de otra sede (consulta, edición o borrado por URL directa) responde 404, igual que un registro inexistente.
-3. Un formulario que envía un identificador de otra sede se rechaza con el mismo mensaje que un identificador inexistente.
-4. Un usuario sin sede válida recibe 403 con el aviso de contactar con administración. Inicio, dashboard y logout siguen disponibles.
-5. La plataforma (`administrador_plataforma`) no ve inventario.
-6. El historial de auditoría (`registro_sistema`) pertenece a la sede donde ocurrió, aunque su autor cambie de sede después.
-7. Un error de validación por duplicado no debe revelar datos de otra sede. (Pendiente, ver tareas.)
+## Requirements
 
-## Historia 2. Nada escapa al alcance por consultas internas
+### Requirement 1: Un usuario solo ve y modifica datos de su sede
 
-Como responsable de seguridad, quiero que las consultas internas del servicio de inventario también respeten la sede, para no depender solo de los controladores.
+User story: Como responsable de un desguace, quiero que mi equipo vea y modifique solo los datos de su sede, para que la información de otros desguaces no se mezcle con la mía.
 
-Criterios de aceptación:
+#### Acceptance Criteria
 
-1. Toda operación de `InventarioPiezas` comprueba que el hueco pertenece a la misma sede que la pieza.
-2. Las consultas que usan `withoutGlobalScopes()` tienen una comprobación de sede explícita o están documentadas como intencionadas.
+1. WHEN un usuario con rol de sede pide registros de inventario, THE SYSTEM SHALL devolver solo los que pertenecen a su `users.id_desguace`, en API y en web.
+2. WHEN un usuario pide por URL directa una ficha de otra sede (consulta, edición o borrado), THE SYSTEM SHALL responder 404, igual que si el registro no existiera.
+3. WHEN un formulario envía un identificador de otra sede, THE SYSTEM SHALL rechazarlo con el mismo mensaje que un identificador inexistente.
+4. WHEN un usuario tiene rol de sede pero no tiene una sede válida, THE SYSTEM SHALL responder 403 con el aviso de contactar con administración. Inicio, dashboard y logout siguen disponibles.
+5. THE SYSTEM SHALL no mostrar datos de inventario a la plataforma.
+6. THE SYSTEM SHALL conservar cada registro de sistema en la sede donde ocurrió, aunque su autor cambie de sede después.
+7. WHEN una validación de duplicado falla, THE SYSTEM SHALL no revelar datos de otra sede. (Pendiente, ver tareas.)
+
+### Requirement 2: Las consultas internas también respetan la sede
+
+User story: Como responsable de seguridad, quiero que las consultas internas del servicio de inventario también respeten la sede, para no depender solo de los controladores.
+
+#### Acceptance Criteria
+
+1. WHEN `InventarioPiezas` realiza una operación, THE SYSTEM SHALL comprobar que el hueco pertenece a la misma sede que la pieza.
+2. WHEN una consulta usa `withoutGlobalScopes()`, THE SYSTEM SHALL tener una comprobación de sede explícita o estar documentada como intencionada.
