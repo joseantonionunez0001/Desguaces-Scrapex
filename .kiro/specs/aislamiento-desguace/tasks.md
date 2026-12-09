@@ -1,6 +1,10 @@
-# Tareas: aislamiento por desguace
+# Implementation Plan: aislamiento por desguace
 
-Estado a fecha de 9 de diciembre de 2026. `[x]` completada y verificada con tests, `[ ]` pendiente.
+## Overview
+
+Plan de implementación de la spec de aislamiento por desguace. Cubre la auditoría con sede propia en `registro_sistema`, la comprobación de sede en la gestión de usuarios y la documentación. Estado a fecha de 9 de diciembre de 2026.
+
+## Tasks
 
 - [x] 1. Migración `add_id_desguace_to_registro_sistema_table`: columna nullable con FK a `desguaces`, rellenada desde `users.id_desguace`.
   - Verificación: `RegistrosSistemaTest` (17 pruebas, incluida `test_al_cambiar_de_sede_el_historial_se_queda_en_la_sede_donde_ocurrio`) y `AccesoPorDesguaceWebTest` pasan.
@@ -11,3 +15,15 @@ Estado a fecha de 9 de diciembre de 2026. `[x]` completada y verificada con test
 - [ ] 5. Usar un mensaje genérico en los errores de unicidad de correo, matrícula y número de bastidor, o índices por sede. Requiere decisión: cambia el comportamiento de altas duplicadas.
 - [x] 6. Comprobar la sede dentro de `UsuarioApiController::rechazarSiNoGestionable` en lugar de depender de `consulta()`. Defensa en profundidad. Verificación: `AutorizacionApiTest` (22), `AccesoPorDesguaceTest` (21) y `AccesoUsuariosApiTest` (3) en verde. Nota: como `consulta()` filtra antes, la rama nueva no cambia el comportamiento observable.
 - [x] 7. Documentar en `DOCUMENTACION_ACCESO_POR_DESGUACE.md` la sede propia de `registro_sistema` (la sección de scopes dice que el historial se filtra por autor). Verificación: revisión del diff; el punto de `RegistroSistema` ya describe `registro_sistema.id_desguace`.
+
+## Task Dependency Graph
+
+- 1 → 2 → 3 → 4 (la auditoría por sede necesita la migración, el scope y la creación del registro).
+- 5 depende de una decisión de producto (mensaje genérico o índices por sede). No depende de otras tareas.
+- 6 y 7 son independientes de las demás y ya están hechas.
+
+## Notes
+
+- La tarea 6 es defensa en profundidad: `consulta()` ya filtra por sede antes de llegar a la comprobación nueva, así que no cambia el comportamiento visible.
+- Riesgo abierto: los registros anteriores a la migración 1 se rellenaron con la sede actual de su autor. Si un autor cambió de sede antes, su historial queda en la sede nueva.
+- El bug de `fecha_hora` en `RegistroSistemaApiController::store` no forma parte de esta spec. Su prueba `RegistroSistemaApiTest` sigue en rojo a propósito.
