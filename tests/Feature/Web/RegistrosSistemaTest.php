@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Web;
 
+use App\Models\Desguace;
 use App\Models\RegistroSistema;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -29,7 +30,11 @@ class RegistrosSistemaTest extends TestCase
 
     private function registrar(User $usuario, string $fechaHora): RegistroSistema
     {
-        return RegistroSistema::create(['fecha_hora' => $fechaHora, 'id_usuario' => $usuario->id]);
+        return RegistroSistema::create([
+            'fecha_hora' => $fechaHora,
+            'id_usuario' => $usuario->id,
+            'id_desguace' => $usuario->id_desguace,
+        ]);
     }
 
     private function usuario(string $nombre, string $correo): User
@@ -76,11 +81,31 @@ class RegistrosSistemaTest extends TestCase
             ->assertSee('1 registro');
     }
 
-    public function test_avisa_de_que_el_registro_solo_guarda_usuario_y_fecha(): void
+    public function test_avisa_de_que_el_registro_no_guarda_la_accion_realizada(): void
     {
         $this->actingAs($this->administrador)
             ->get($this->url())
-            ->assertSee('solo guarda el usuario y la fecha y hora');
+            ->assertSee('guarda el usuario, la fecha y hora y el desguace')
+            ->assertSee('No guarda qué acción se realizó');
+    }
+
+    public function test_al_cambiar_de_sede_el_historial_se_queda_en_la_sede_donde_ocurrio(): void
+    {
+        $ana = $this->usuario('Ana Traslado', 'ana-traslado@example.test');
+        $this->registrar($ana, '2026-04-02 09:00:00');
+
+        $otraSede = Desguace::factory()->create();
+        $ana->update(['id_desguace' => $otraSede->id_desguace]);
+
+        // El administrador de la sede anterior sigue viendo lo que pasó allí; la sede nueva no lo ve.
+        $this->actingAs($this->administrador)->get($this->url())
+            ->assertSee('02/04/2026 09:00:00');
+
+        $administradorNuevaSede = $this->usuarioConRol(RoleSeeder::ADMIN_DESGUACE);
+        $administradorNuevaSede->update(['id_desguace' => $otraSede->id_desguace]);
+
+        $this->actingAs($administradorNuevaSede)->get($this->url())
+            ->assertDontSee('02/04/2026 09:00:00');
     }
 
     public function test_no_hay_columna_de_accion_ni_botones_de_modificacion(): void

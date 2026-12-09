@@ -24,6 +24,7 @@ class RegistroSistema extends Model
     protected $fillable = [
         'fecha_hora',
         'id_usuario',
+        'id_desguace',
     ];
 
     protected function casts(): array
@@ -38,9 +39,16 @@ class RegistroSistema extends Model
         return $this->belongsTo(User::class, 'id_usuario', 'id');
     }
 
-    // Alcance por desguace: los registros del personal de la sede (a traves del usuario autor).
+    public function desguace(): BelongsTo
+    {
+        return $this->belongsTo(Desguace::class, 'id_desguace', 'id_desguace');
+    }
+
+    /**
+     * Alcance por desguace: la sede que tenía el autor al crear el registro, no la actual.
+     */
     public function scopeDelDesguace(Builder $consulta, int $idDesguace): void
     {
-        $consulta->whereHas('usuario', fn (Builder $usuario) => $usuario->withTrashed()->delDesguace($idDesguace));
+        $consulta->where($consulta->getModel()->qualifyColumn('id_desguace'), $idDesguace);
     }
 }

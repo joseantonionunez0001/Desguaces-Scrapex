@@ -311,6 +311,26 @@ class InventarioPiezasWebTest extends TestCase
         $this->assertSame(9, $una->fresh()->stock);
     }
 
+    public function test_cada_cambio_de_stock_deja_un_registro_de_auditoria_en_la_sede_de_la_categoria(): void
+    {
+        $pieza = $this->registrarPieza();
+        $this->movimiento($pieza, ['accion' => 'compra', 'cantidad' => 4, 'destino' => $this->huecoB->id_etiqueta])->assertSessionHas('success');
+        $this->movimiento($pieza, ['accion' => 'venta', 'cantidad' => 1, 'origen' => (string) $this->huecoA->id_etiqueta])->assertSessionHas('success');
+
+        // Alta, compra y venta: tres movimientos y, uno a uno, tres registros de auditoría.
+        $this->assertDatabaseCount('movimientos', 3);
+        $this->assertDatabaseCount('registro_sistema', 3);
+        $this->assertDatabaseHas('registro_sistema', [
+            'id_usuario' => $this->gerente->id,
+            'id_desguace' => $this->categoria->id_desguace,
+        ]);
+
+        // Un movimiento rechazado no deja auditoría ni cambia el stock.
+        $this->movimiento($pieza, ['accion' => 'venta', 'cantidad' => 99, 'origen' => (string) $this->huecoA->id_etiqueta])
+            ->assertSessionHasErrors('cantidad');
+        $this->assertDatabaseCount('registro_sistema', 3);
+    }
+
     public function test_los_huecos_de_otra_sede_se_rechazan_en_el_alta_y_en_los_movimientos(): void
     {
         $otraSede = $this->crearSede();

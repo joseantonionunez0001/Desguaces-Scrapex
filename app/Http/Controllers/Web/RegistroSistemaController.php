@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * Pantalla 21: consulta de los registros del sistema (solo lectura).
  *
- * La tabla registro_sistema solo guarda el usuario y la fecha/hora: no hay acción ni detalle.
+ * La tabla registro_sistema guarda el usuario, la fecha/hora y el desguace: no hay acción ni detalle.
  */
 class RegistroSistemaController extends Controller
 {

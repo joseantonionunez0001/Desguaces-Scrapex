@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\Categoria;
 use App\Models\Etiqueta;
 use App\Models\ExistenciaPieza;
 use App\Models\Movimiento;
 use App\Models\Pieza;
+use App\Models\RegistroSistema;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -255,6 +257,13 @@ class InventarioPiezas
         $movimiento->motivo = $motivo;
         $movimiento->clave_envio = $clave;
         $movimiento->save();
+
+        // Todo cambio de stock deja también un registro de auditoría, en la sede de la categoría.
+        RegistroSistema::create([
+            'fecha_hora' => now(),
+            'id_usuario' => $usuario->getKey(),
+            'id_desguace' => Categoria::query()->withoutGlobalScopes()->whereKey($movimiento->id_categoria)->value('id_desguace'),
+        ]);
 
         return $movimiento;
     }

@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Pint al guardar PHP de app, routes y database",
+      "trigger": "PostFileSave",
+      "description": "Formatea con Pint --dirty el archivo PHP guardado en app/, routes/ o database/.",
+      "matcher": "[\\\\/](app|routes|database)[\\\\/].+\\.php$",
+      "action": {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \".kiro/hooks/pint-al-guardar.ps1\"",
+        "timeout": 120
+      }
+    }
+  ]
+}

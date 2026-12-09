@@ -10,7 +10,7 @@
     />
 
     <x-ui.alert type="info" class="mb-4">
-        Cada registro solo guarda el usuario y la fecha y hora. No se almacena qué acción realizó ni ningún otro detalle.
+        Cada registro guarda el usuario, la fecha y hora y el desguace. No guarda qué acción se realizó: el detalle de cada cambio de stock está en Movimientos.
         Esta pantalla es de solo consulta: los registros no se pueden modificar ni eliminar.
     </x-ui.alert>
 
