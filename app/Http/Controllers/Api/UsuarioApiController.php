@@ -242,15 +242,31 @@ class UsuarioApiController extends Controller
     }
 
     // Un administrador de desguace solo gestiona gerentes, operarios y cuentas sin rol de su sede.
-    private function rechazarSiNoGestionable(Request $request, User $objetivo): ?JsonResponse
+    // La comprobación de sede se hace aquí, sin depender de que consulta() ya haya filtrado.
+    private function rechazarSiNoGestionable(Request $request, ?User $objetivo): ?JsonResponse
     {
+        $actor = $request->user();
+
+        if ($objetivo === null) {
+            return $this->noEncontrado();
+        }
+
+        if (! $actor->esAdministradorPlataforma()) {
+            $sedeActor = Acceso::desguaceId($actor);
+
+            // Se compara la columna users.id_desguace: las cuentas sin rol (sin sede efectiva) también son gestionables por su sede.
+            if ($sedeActor === null || (int) $objetivo->id_desguace !== $sedeActor) {
+                return $this->noEncontrado();
+            }
+        }
+
         $esAdministracion = $objetivo->hasAnyRole([
             RoleSeeder::PLATAFORMA,
             RoleSeeder::ADMIN_DESGUACE,
             RoleSeeder::ADMINISTRADOR,
         ]);
 
-        if ($objetivo->is($request->user()) || $esAdministracion) {
+        if ($objetivo->is($actor) || $esAdministracion) {
             return response()->json([
                 'data' => 'No puedes gestionar esta cuenta.',
                 'success' => 0,
@@ -258,5 +274,13 @@ class UsuarioApiController extends Controller
         }
 
         return null;
+    }
+
+    private function noEncontrado(): JsonResponse
+    {
+        return response()->json([
+            'data' => 'Usuario no encontrado.',
+            'success' => 0,
+        ], 404);
     }
 }
