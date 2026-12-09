@@ -24,17 +24,23 @@ class AuthenticatedSessionController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt($credenciales, $request->boolean('remember'))) {
+        $proveedor = Auth::guard('web')->getProvider();
+        $usuario = $proveedor->retrieveByCredentials($credenciales);
+
+        if (! $usuario || ! $proveedor->validateCredentials($usuario, $credenciales)) {
             // Mensaje genérico: no revela si el correo existe.
             return back()
                 ->withErrors(['email' => 'Las credenciales no son correctas.'])
                 ->onlyInput('email');
         }
 
-        // Evita la fijación de sesión.
-        $request->session()->regenerate();
+        // Contraseña correcta: falta el segundo factor. Aún no se inicia sesión.
+        $request->session()->put([
+            'login.dos_factores_id' => $usuario->getKey(),
+            'login.recordar' => $request->boolean('remember'),
+        ]);
 
-        return redirect()->intended(route('dashboard'));
+        return redirect()->route('dos-factores.create');
     }
 
     // POST /logout (solo POST, nunca GET)

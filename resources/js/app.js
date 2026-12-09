@@ -185,3 +185,44 @@ document.addEventListener('keydown', (evento) => {
         toggleSidebar(false);
     }
 });
+/*
+ * Tema claro u oscuro: [data-tema-toggle] alterna el tema.
+ * La elección se guarda en localStorage (no es una cookie). Sin elección, sigue al sistema.
+ * El script inline del <head> aplica el tema antes de pintar la página para evitar parpadeos.
+ */
+const CLAVE_TEMA = 'scrapex-tema';
+function temaGuardado() {
+    try {
+        return localStorage.getItem(CLAVE_TEMA);
+    } catch {
+        return null;
+    }
+}
+function aplicarTema(tema) {
+    const oscuro = tema === 'oscuro' || (tema !== 'claro' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.classList.toggle('dark', oscuro);
+    document.querySelectorAll('[data-tema-toggle]').forEach((interruptor) => {
+        interruptor.setAttribute('aria-checked', String(oscuro));
+        const texto = interruptor.querySelector('[data-tema-texto]');
+        if (texto) {
+            texto.textContent = oscuro ? 'Tema oscuro' : 'Tema claro';
+        }
+    });
+}
+document.addEventListener('click', (evento) => {
+    const objetivo = evento.target instanceof Element ? evento.target : null;
+    if (!objetivo?.closest('[data-tema-toggle]')) {
+        return;
+    }
+    const oscuroAhora = document.documentElement.classList.contains('dark');
+    const nuevo = oscuroAhora ? 'claro' : 'oscuro';
+    try {
+        localStorage.setItem(CLAVE_TEMA, nuevo);
+    } catch {
+        // Sin almacenamiento el tema solo dura esta página.
+    }
+    aplicarTema(nuevo);
+});
+document.addEventListener('DOMContentLoaded', () => {
+    aplicarTema(temaGuardado());
+});

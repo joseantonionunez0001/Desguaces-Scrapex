@@ -19,7 +19,7 @@ use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'email', 'password', 'id_desguace'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'dos_factores_secreto', 'dos_factores_ultimo_paso'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -35,7 +35,15 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'dos_factores_secreto' => 'encrypted',
+            'dos_factores_activo_en' => 'datetime',
         ];
+    }
+
+    // El doble factor está confirmado si el usuario introdujo bien su primer código.
+    public function tieneDosFactoresActivo(): bool
+    {
+        return $this->dos_factores_activo_en !== null;
     }
 
     public function desguace(): BelongsTo

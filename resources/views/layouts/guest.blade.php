@@ -5,6 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Bienvenido') · {{ config('navegacion.marca') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    {{-- Aplica el tema guardado antes de pintar la página (evita el parpadeo). --}}
+    <script>
+        (function () {
+            try {
+                var tema = localStorage.getItem('scrapex-tema');
+                var oscuro = tema === 'oscuro' || (tema !== 'claro' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                if (oscuro) { document.documentElement.classList.add('dark'); }
+            } catch (e) {}
+        })();
+    </script>
 </head>
 <body class="min-h-screen bg-slate-100 font-sans text-slate-800 antialiased">
     {{-- Plantilla de las páginas públicas: inicio, login y registro. --}}
@@ -17,6 +27,7 @@
                     {{ config('navegacion.marca') }}
                 </a>
                 <nav class="flex items-center gap-2" aria-label="Acceso">
+                    <x-tema.selector class="text-blue-100 hover:bg-white/10" />
                     @auth
                         <x-ui.button :href="route('dashboard')" variant="secondary" size="sm" icon="home">Ir al dashboard</x-ui.button>
                     @else
@@ -35,5 +46,6 @@
             {{ config('navegacion.marca') }} · Sistema de gestión de desguaces
         </footer>
     </div>
+    <x-cookies.banner />
 </body>
 </html>

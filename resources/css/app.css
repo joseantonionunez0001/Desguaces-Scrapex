@@ -73,3 +73,90 @@ button[data-submitting]::before {
         transform: rotate(360deg);
     }
 }
+
+/*
+ * Tema oscuro: se activa con la clase "dark" en <html> (la gestiona resources/js/app.js).
+ * Invierte la escala slate, que usan todas las vistas, y cambia solo los blancos y los
+ * tonos claros de aviso. Los azules de cabecera y botones se mantienen.
+ */
+.dark {
+    color-scheme: dark;
+
+    --color-slate-50: #020617;
+    --color-slate-100: #0f172a;
+    --color-slate-200: #1e293b;
+    --color-slate-300: #334155;
+    --color-slate-400: #475569;
+    --color-slate-500: #64748b;
+    --color-slate-600: #94a3b8;
+    --color-slate-700: #cbd5e1;
+    --color-slate-800: #e2e8f0;
+    --color-slate-900: #f1f5f9;
+    --color-slate-950: #f8fafc;
+}
+
+.dark .bg-white,
+.dark .erp-input,
+.dark .erp-modal {
+    background-color: #1e293b;
+}
+
+.dark .erp-input:disabled {
+    background-color: #0f172a;
+}
+
+.dark .bg-blue-50 {
+    background-color: #172554;
+}
+
+.dark .bg-blue-100 {
+    background-color: #1e3a8a;
+}
+
+.dark .bg-amber-50 {
+    background-color: #451a03;
+}
+
+.dark .bg-red-50 {
+    background-color: #450a0a;
+}
+
+.dark .bg-green-50,
+.dark .bg-emerald-50 {
+    background-color: #052e16;
+}
+
+.dark .text-blue-700,
+.dark .text-blue-800,
+.dark .text-blue-900 {
+    color: #bfdbfe;
+}
+
+.dark .text-amber-800,
+.dark .text-amber-900 {
+    color: #fde68a;
+}
+
+.dark .text-red-600,
+.dark .text-red-700 {
+    color: #fca5a5;
+}
+
+.dark .text-green-700,
+.dark .text-emerald-700 {
+    color: #86efac;
+}
+
+/* En tema oscuro, los textos oscuros pasan a blanco para que se lean bien. */
+.dark body,
+.dark .text-slate-700,
+.dark .text-slate-800,
+.dark .text-slate-900,
+.dark .text-blue-950 {
+    color: #ffffff;
+}
+
+.dark .text-slate-500,
+.dark .text-slate-600 {
+    color: #cbd5e1;
+}

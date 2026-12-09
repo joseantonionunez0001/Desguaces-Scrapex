@@ -12,6 +12,9 @@
         <p class="hidden text-sm text-slate-500 sm:block">@yield('title', 'Panel')</p>
     </div>
 
+    <div class="flex items-center gap-2">
+        <x-tema.selector class="text-slate-600 hover:bg-slate-100" />
+
     <details class="relative">
         <summary class="flex cursor-pointer list-none items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-slate-100 [&::-webkit-details-marker]:hidden">
             <span class="flex size-9 items-center justify-center rounded-full bg-blue-900 text-sm font-semibold text-white" aria-hidden="true">
@@ -40,4 +43,5 @@
             </form>
         </div>
     </details>
+    </div>
 </header>
