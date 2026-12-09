@@ -9,6 +9,7 @@ use App\Services\AdministracionDesguaces;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class DesguaceApiController extends Controller
 {
@@ -106,7 +107,7 @@ class DesguaceApiController extends Controller
             'id_usuario' => ['nullable', 'integer', Rule::exists('users', 'id')->whereNull('deleted_at'), 'prohibits:name,email,password'],
             'name' => ['required_without:id_usuario', 'string', 'max:255'],
             'email' => ['required_without:id_usuario', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required_without:id_usuario', 'string', 'min:8'],
+            'password' => ['required_without:id_usuario', 'string', Password::defaults()],
         ]);
 
         try {

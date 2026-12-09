@@ -33,6 +33,7 @@ class RolePermissionSeeder extends Seeder
         'piezas',
         'vehiculos',
         'movimientos',
+        'proveedores',
     ];
 
     // Lo único que ve un operario: listados y fichas de vehículos (con su historial de ubicaciones) y piezas.

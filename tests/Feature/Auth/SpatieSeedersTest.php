@@ -29,8 +29,8 @@ class SpatieSeedersTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        // 16 recursos x 4 acciones + 7 permisos de usuarios/registro + 2 de plataforma.
-        $this->assertSame(73, Permission::count());
+        // 17 recursos x 4 acciones + 9 permisos administrativos.
+        $this->assertSame(77, Permission::count());
         $this->assertTrue(Permission::where('name', 'vehiculos.eliminar')->exists());
         $this->assertTrue(Permission::where('name', 'usuarios.asignar_roles')->exists());
         $this->assertTrue(Permission::where('name', 'usuarios.asignar_desguace')->exists());
@@ -107,7 +107,7 @@ class SpatieSeedersTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $this->assertSame(count(RoleSeeder::ROLES), Role::count());
-        $this->assertSame(73, Permission::count());
+        $this->assertSame(77, Permission::count());
     }
 
     public function test_sincronizar_permisos_no_modifica_usuarios(): void
@@ -192,7 +192,7 @@ class SpatieSeedersTest extends TestCase
         // PermissionSeeder solo crea permisos, sin asignarlos a nadie.
         $this->seed(PermissionSeeder::class);
 
-        $this->assertSame(73, Permission::count());
+        $this->assertSame(77, Permission::count());
         $this->assertSame(0, Role::count());
     }
 }
