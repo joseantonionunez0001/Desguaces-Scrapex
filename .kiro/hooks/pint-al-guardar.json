@@ -8,7 +8,7 @@
       "matcher": "[\\\\/](app|routes|database)[\\\\/].+\\.php$",
       "action": {
         "type": "command",
-        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \".kiro/hooks/pint-al-guardar.ps1\"",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \".kiro/scripts/pint-al-guardar.ps1\"",
         "timeout": 120
       }
     }
