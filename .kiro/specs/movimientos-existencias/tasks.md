@@ -22,6 +22,18 @@ Plan de implementación de la spec de movimientos y existencias: auditoría de c
 - 4 es independiente.
 - 6 depende de una decisión sobre el modelo de datos y no debe empezar antes.
 
+Olas de ejecución. Las tareas de una misma ola son independientes entre sí; cada ola espera a la anterior.
+
+```json
+{
+  "waves": [
+    { "wave": 1, "tasks": ["1", "2", "3", "4"] },
+    { "wave": 2, "tasks": ["5"] },
+    { "wave": 3, "tasks": ["6"] }
+  ]
+}
+```
+
 ## Notes
 
 - Prioridad: 2 es la de mayor impacto, porque un reintento de red sin clave duplica el movimiento.

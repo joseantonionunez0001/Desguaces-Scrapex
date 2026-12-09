@@ -22,6 +22,20 @@ Plan de implementación de la spec de aislamiento por desguace. Cubre la auditor
 - 5 depende de una decisión de producto (mensaje genérico o índices por sede). No depende de otras tareas.
 - 6 y 7 son independientes de las demás y ya están hechas.
 
+Olas de ejecución. Las tareas de una misma ola son independientes entre sí; cada ola espera a la anterior.
+
+```json
+{
+  "waves": [
+    { "wave": 1, "tasks": ["1", "6", "7"] },
+    { "wave": 2, "tasks": ["2"] },
+    { "wave": 3, "tasks": ["3"] },
+    { "wave": 4, "tasks": ["4"] },
+    { "wave": 5, "tasks": ["5"] }
+  ]
+}
+```
+
 ## Notes
 
 - La tarea 6 es defensa en profundidad: `consulta()` ya filtra por sede antes de llegar a la comprobación nueva, así que no cambia el comportamiento visible.

@@ -20,6 +20,17 @@ Plan de implementación de la spec de roles y permisos: revocación de accesos a
 - 5 se beneficia de 2, porque reutiliza la misma comprobación de autoedición.
 - 6 es independiente y solo añade pruebas.
 
+Olas de ejecución. Las tareas de una misma ola son independientes entre sí; cada ola espera a la anterior.
+
+```json
+{
+  "waves": [
+    { "wave": 1, "tasks": ["1", "2", "3", "4", "6"] },
+    { "wave": 2, "tasks": ["5"] }
+  ]
+}
+```
+
 ## Notes
 
 - La tarea 5 de esta spec coincide en contenido con la tarea 6 de `aislamiento-desguace`, que ya está hecha. Conviene decidir si se cierra aquí también.
