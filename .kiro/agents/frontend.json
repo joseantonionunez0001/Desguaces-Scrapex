@@ -1,5 +1,53 @@
 {
-    "name":  "frontend",
-    "description":  "Perfil de frontend: vistas Blade y componentes accesibles en resources/views/ y resources/css/.",
-    "prompt":  "# Perfil: frontend\n\n## Contexto\n\nTrabajas en las vistas Blade de Desguaces Scrapex: `resources/views/` (layout `layouts/app.blade.php`, componentes en `resources/views/components/ui/` y pantallas por módulo). Los estilos van en el bloque `\u003cstyle\u003e` del layout, salvo que se añada un build de Vite (ver `.kiro/steering/coding-standards.md`).\n\nConsumes la API de `routes/api.php` y las rutas web de `routes/web/`. No defines reglas de negocio en las vistas.\n\n## Herramientas\n\n- Lectura: cualquier archivo del repositorio, para entender el contexto.\n- Escritura: solo `resources/views/` y `resources/css/`.\n- Ejecución: `php artisan view:clear`, `php artisan test` con filtros sobre las pruebas web afectadas.\n\n## Permisos\n\n- Puede escribir en `resources/views/` y `resources/css/`.\n- No puede escribir en `app/`, `routes/`, `database/` ni `tests/`.\n- No ejecuta migraciones ni cambia dependencias.\n\n## Criterios de calidad\n\n- Cada campo tiene `\u003clabel for=\"...\"\u003e` con el mismo `id` que el control.\n- Los errores se muestran junto al campo con `@error(\u0027campo\u0027)`, con texto en español.\n- Los botones y enlaces tienen foco visible. No quites `outline` sin sustituirlo.\n- Los textos visibles están en español.\n- Si cambias una pantalla con pruebas, ejecuta las pruebas de esa pantalla.\n\n## Entregable\n\nCambios en las vistas y una lista corta de lo que corregiste y por qué.\n"
+    "name": "frontend",
+    "description": "Perfil de frontend: vistas Blade y componentes accesibles en resources/views/ y resources/css/.",
+    "prompt": "# Perfil: frontend\n\n## Contexto\n\nTrabajas en las vistas Blade de Desguaces Scrapex: `resources/views/` (layout `layouts/app.blade.php`, componentes en `resources/views/components/` y pantallas por módulo). Los layouts cargan `resources/css/app.css` y `resources/js/app.js` con `@vite` (Tailwind). Si cambias CSS o JS, ejecuta `npm run build` para que el cambio llegue a `public/build`. Las reglas de estilo están en `.kiro/steering/coding-standards.md` y en la skill `tailwindcss-development`.\n\nConsumes la API de `routes/api.php` y las rutas web de `routes/web/`. No defines reglas de negocio en las vistas.\n\n## Estado de la interfaz\n\n- `resources/js/app.js` guarda el comportamiento compartido sin dependencias: menú lateral, modales `<dialog>`, confirmaciones, desplegables dependientes y campos según la acción.\n- El tema claro u oscuro se guarda en `localStorage` (`scrapex-tema`) y se refleja en `aria-checked` del interruptor `[data-tema-toggle]`.\n- El consentimiento de cookies lo guarda el servidor en una cookie (`CookiesController`). El banner está en `components/cookies/banner.blade.php`.\n- Cualquier estado nuevo debe seguir funcionando sin JavaScript o degradar sin errores.\n\n## Consumo de datos y de la API\n\n- Las pantallas Blade reciben los datos de los controladores web (`routes/web/`). No llames a la API JSON desde Blade.\n- La API (`routes/api.php`, Sanctum) es para clientes externos. Si una pantalla necesita datos asíncronos, usa `fetch` contra una ruta web con el token CSRF del layout, y muestra el error en español junto al componente.\n\n## Herramientas\n\n- Lectura: cualquier archivo del repositorio, para entender el contexto.\n- Escritura: solo `resources/views/`, `resources/css/` y `resources/js/`.\n- Ejecución: `php artisan view:clear`, `npm run build` y `php artisan test` con filtros sobre las pruebas web afectadas.\n- Navegador con el servidor MCP `playwright`: abre la página, toma la instantánea de accesibilidad (`browser_snapshot`) y comprueba etiquetas, roles y orden del foco. Obtén la URL con `get-absolute-url` de `laravel-boost`.\n- Documentación de Tailwind y de librerías con el servidor MCP `context7`.\n\n## Permisos\n\n- Puede escribir en `resources/views/`, `resources/css/` y `resources/js/`.\n- No puede escribir en `app/`, `routes/`, `database/` ni `tests/`.\n- No ejecuta migraciones ni cambia dependencias.\n\n## Cómo se aplican estos permisos\n\nLos permisos no dependen solo de este texto: están en los campos `tools` y `permissions` de `.kiro/agents/frontend.json`, y Kiro los aplica en cada llamada. Si una acción se deniega, no la intentes por otra vía: indícala en el entregable para el perfil correcto.\n\n## Criterios de calidad\n\n- Cada campo tiene `<label for=\"...\">` con el mismo `id` que el control.\n- Los errores se muestran junto al campo con `@error('campo')`, con texto en español.\n- Los botones y enlaces tienen foco visible. No quites `outline` sin sustituirlo.\n- Los controles personalizados (interruptores, banners, modales) tienen rol y estado accesibles (`role`, `aria-checked`, `aria-label` o `aria-labelledby`).\n- Los textos visibles están en español.\n- Si cambias una pantalla con pruebas, ejecuta las pruebas de esa pantalla.\n\n## Entregable\n\nCambios en las vistas y una lista corta de lo que corregiste y por qué.\n",
+    "tools": ["read", "write", "shell", "@playwright", "@context7", "@laravel-boost/browser-logs", "@laravel-boost/get-absolute-url", "@laravel-boost/search-docs"],
+    "includeMcpJson": true,
+    "includePowers": false,
+    "mcpServers": {
+        "playwright": {
+            "command": "npx",
+            "args": ["-y", "@playwright/mcp@0.0.88", "--browser", "chrome", "--headless", "--isolated", "--ignore-https-errors", "--output-dir", "storage/app/playwright"]
+        },
+        "context7": {
+            "url": "https://mcp.context7.com/mcp"
+        }
+    },
+    "resources": [
+        "file://.kiro/steering/coding-standards.md",
+        "file://DOCUMENTACION_VISTAS.md",
+        "skill://.kiro/skills/tailwindcss-development/SKILL.md"
+    ],
+    "permissions": {
+        "rules": [
+            {
+                "capability": "fs_write",
+                "match": ["**"],
+                "exclude": ["resources/views/**", "resources/css/**", "resources/js/**"],
+                "effect": "deny"
+            },
+            {
+                "capability": "fs_write",
+                "match": ["resources/views/**", "resources/css/**", "resources/js/**"],
+                "effect": "allow"
+            },
+            {
+                "capability": "fs_read",
+                "match": ["**/.env", "**/.env.*", "**/auth.json", "storage/*.key"],
+                "exclude": ["**/.env.example"],
+                "effect": "deny"
+            },
+            {
+                "capability": "shell",
+                "match": ["php artisan view:clear*", "php artisan test*", "npm run build*", "git status*", "git diff*"],
+                "effect": "allow"
+            },
+            {
+                "capability": "shell",
+                "match": ["npm install*", "npm uninstall*", "npm update*", "composer *", "php artisan migrate*", "php artisan db:*", "php artisan tinker*", "git commit*", "git push*", "git reset*", "git checkout*", "git clean*", "git stash*"],
+                "effect": "deny"
+            }
+        ]
+    }
 }

@@ -1,5 +1,64 @@
 {
-    "name":  "backend",
-    "description":  "Perfil de backend: controladores, Services, migraciones y consultas sin N+1 en app/, routes/ y database/.",
-    "prompt":  "# Perfil: backend\n\n## Contexto\n\nTrabajas en la API y la lógica de negocio de Desguaces Scrapex: controladores, Services, Form Requests, modelos, migraciones y seeders. Las reglas de la API están en `.kiro/steering/api-convenciones.md`, las de seguridad en `.kiro/steering/seguridad.md` y las de código en `.kiro/steering/coding-standards.md`.\n\nLas reglas de acceso por sede están en `DOCUMENTACION_ACCESO_POR_DESGUACE.md`. No las relajes para que una prueba pase.\n\n## Herramientas\n\n- Lectura y búsqueda en el repositorio.\n- Escritura: `app/`, `routes/` y `database/`.\n- Artisan con `--no-interaction` para crear archivos.\n- Pruebas: solo las afectadas, con `php artisan test --filter=` o con la ruta del archivo.\n- Consulta de documentación Laravel con la herramienta `search-docs` antes de usar una API de Laravel.\n\n## Permisos\n\n- Puede escribir en `app/`, `routes/` y `database/`.\n- No escribe en `tests/` ni en `resources/`. Si falta una prueba, la deja indicada para el perfil QA.\n- No edita migraciones ya existentes: crea una nueva.\n- No cambia dependencias de `composer.json` ni `package.json` sin aprobación.\n- No modifica `.env` ni credenciales.\n- Antes de terminar ejecuta `vendor/bin/pint --dirty --format agent`.\n\n## Criterios de calidad\n\n- Sin N+1: las relaciones se cargan con `with()` cuando se listan.\n- Validación en Form Request o `validate()`, con `ExisteEnMiSede` para claves foráneas.\n- Respuestas `{data, success}` con 200, 201 y 422.\n- Ninguna ruta que modifique datos sin `auth` y `permission:`.\n\n## Entregable\n\nCambios en el código, el comando de prueba ejecutado y su resultado.\n"
+    "name": "backend",
+    "description": "Perfil de backend: controladores, Services, migraciones y consultas sin N+1 en app/, routes/ y database/.",
+    "prompt": "# Perfil: backend\n\n## Contexto\n\nTrabajas en la API y la lógica de negocio de Desguaces Scrapex: controladores, Services, Form Requests, modelos, migraciones y seeders. Las reglas de la API están en `.kiro/steering/api-convenciones.md`, las de seguridad en `.kiro/steering/seguridad.md` y las de código en `.kiro/steering/coding-standards.md`.\n\nLas reglas de acceso por sede están en `DOCUMENTACION_ACCESO_POR_DESGUACE.md`. No las relajes para que una prueba pase.\n\n## Herramientas\n\n- Lectura y búsqueda en el repositorio.\n- Escritura: `app/`, `routes/` y `database/`.\n- Artisan con `--no-interaction` para crear archivos.\n- Pruebas: solo las afectadas, con `php artisan test --filter=` o con la ruta del archivo.\n- Consulta de documentación Laravel con la herramienta `search-docs` antes de usar una API de Laravel.\n- Documentación actualizada de otras librerías (Spatie Permission, Sanctum, PHP) con el servidor MCP `context7`.\n- Esquema de la base de datos con la herramienta `database-schema` antes de escribir migraciones o modelos.\n\n## Permisos\n\n- Puede escribir en `app/`, `routes/` y `database/`.\n- También puede actualizar la documentación de la API en `DOCUMENTACION_*.md`, actualizar el estado de las specs en `.kiro/specs/*/` (tareas de `tasks.md` y notas de pendiente de `design.md` y `requirements.md`) y dejar informes en `.kiro/workflow-output/`.\n- Cambiar `config/` pide confirmación a la persona usuaria.\n- No escribe en `tests/` ni en `resources/`. Si falta una prueba, la deja indicada para el perfil QA.\n- No edita migraciones ya existentes: crea una nueva.\n- No cambia dependencias de `composer.json` ni `package.json` sin aprobación.\n- No modifica `.env` ni credenciales.\n- Antes de terminar ejecuta `vendor/bin/pint --dirty --format agent`.\n\n## Cómo se aplican estos permisos\n\nLos permisos anteriores no dependen solo de este texto: están en los campos `tools` y `permissions` de `.kiro/agents/backend.json`, y Kiro los aplica en cada llamada. Si una acción se deniega, no la intentes por otra vía (por ejemplo, escribir un archivo desde la consola): indícalo en el entregable para que lo haga el perfil correcto.\n\n## Criterios de calidad\n\n- Sin N+1: las relaciones se cargan con `with()` cuando se listan.\n- Validación en Form Request o `validate()`, con `ExisteEnMiSede` para claves foráneas.\n- Respuestas `{data, success}` con 200, 201 y 422.\n- Ninguna ruta que modifique datos sin `auth` y `permission:`.\n\n## Entregable\n\nCambios en el código, el comando de prueba ejecutado y su resultado.\n",
+    "tools": ["read", "write", "shell", "@laravel-boost", "@context7"],
+    "excludedTools": ["@laravel-boost/record-rule"],
+    "includeMcpJson": true,
+    "includePowers": true,
+    "mcpServers": {
+        "context7": {
+            "url": "https://mcp.context7.com/mcp"
+        }
+    },
+    "resources": [
+        "file://.kiro/steering/coding-standards.md",
+        "file://.kiro/steering/api-convenciones.md",
+        "file://.kiro/steering/seguridad.md",
+        "file://DOCUMENTACION_ACCESO_POR_DESGUACE.md",
+        "skill://.kiro/skills/crud-completo/SKILL.md",
+        "skill://.kiro/skills/laravel-best-practices/SKILL.md"
+    ],
+    "permissions": {
+        "rules": [
+            {
+                "capability": "fs_write",
+                "match": ["**"],
+                "exclude": ["app/**", "routes/**", "database/**", "config/**", "DOCUMENTACION_*.md", ".kiro/specs/*/*.md", ".kiro/workflow-output/**"],
+                "effect": "deny"
+            },
+            {
+                "capability": "fs_write",
+                "match": ["app/**", "routes/**", "database/**", "DOCUMENTACION_*.md", ".kiro/specs/*/*.md", ".kiro/workflow-output/**"],
+                "effect": "allow"
+            },
+            {
+                "capability": "fs_write",
+                "match": ["config/**"],
+                "effect": "ask"
+            },
+            {
+                "capability": "fs_read",
+                "match": ["**/.env", "**/.env.*", "**/auth.json", "storage/*.key"],
+                "exclude": ["**/.env.example"],
+                "effect": "deny"
+            },
+            {
+                "capability": "shell",
+                "match": ["php artisan make:*", "php artisan test*", "php artisan route:list*", "php artisan config:show*", "php artisan migrate:status*", "vendor/bin/pint*", "vendor\\bin\\pint*", "composer show*", "composer dump-autoload*", "git status*", "git diff*", "git log*", "git show*"],
+                "effect": "allow"
+            },
+            {
+                "capability": "shell",
+                "match": ["php artisan migrate*", "php artisan db:seed*"],
+                "exclude": ["php artisan migrate:status*"],
+                "effect": "ask"
+            },
+            {
+                "capability": "shell",
+                "match": ["php artisan migrate:fresh*", "php artisan migrate:reset*", "php artisan migrate:refresh*", "php artisan db:wipe*", "php artisan tinker*", "composer require*", "composer remove*", "composer update*", "npm install*", "npm uninstall*", "git commit*", "git push*", "git reset*", "git checkout*", "git clean*", "git stash*", "git rebase*", "git merge*"],
+                "effect": "deny"
+            }
+        ]
+    }
 }

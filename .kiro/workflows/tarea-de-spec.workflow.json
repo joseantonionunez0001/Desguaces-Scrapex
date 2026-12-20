@@ -1,0 +1,48 @@
+{
+  "name": "tarea-de-spec",
+  "description": "Entrega tareas pendientes de las specs de .kiro/specs encadenando agentes: análisis de seguridad, implementación (backend), pruebas (QA) en bucle hasta verde y revisión final de seguridad antes de cerrar las tareas.",
+  "inputs": {
+    "tareas": "prompt"
+  },
+  "steps": [
+    {
+      "type": "step",
+      "id": "analisis",
+      "agent": "seguridad-auditoria",
+      "prompt": "Fase 1 de 4, solo lectura. Tareas a entregar: {{tareas}}.\n\nLee requirements.md, design.md y tasks.md de cada spec nombrada en .kiro/specs/ y el código afectado. Devuelve los archivos que hay que cambiar, los riesgos de seguridad de cada tarea (validación, autorización por rol y sede, exposición de datos, idempotencia) y una lista numerada titulada CRITERIOS con lo que la implementación y las pruebas deben cumplir. Si una tarea ya está resuelta por otra, dilo con la referencia. No propongas cambios fuera de esas tareas."
+    },
+    {
+      "type": "repeat",
+      "id": "entrega",
+      "maxIterations": 3,
+      "onMaxIterations": "pause",
+      "stopWhen": "{{pruebas.output}} contains RESULTADO: VERDE",
+      "steps": [
+        {
+          "type": "step",
+          "id": "implementacion",
+          "agent": "backend",
+          "prompt": "Fase 2 de 4. Implementa estas tareas: {{tareas}}. Cumple los criterios del análisis:\n\n{{analisis.output}}\n\nSi no es la primera vuelta, ejecuta antes las pruebas afectadas y corrige los fallos que vengan de app/, routes/ o database/. No escribas en tests/: si una prueba existente deja de valer por el cambio, nómbrala en el entregable para QA. Actualiza la documentación de la API si cambia un contrato. Ejecuta vendor/bin/pint --dirty --format agent y las pruebas afectadas. Termina con los archivos cambiados, el comando de pruebas y su resultado."
+        },
+        {
+          "type": "step",
+          "id": "pruebas",
+          "agent": "qa",
+          "prompt": "Fase 3 de 4. Tareas: {{tareas}}. Cambios de backend:\n\n{{implementacion.output}}\n\nCriterios:\n\n{{analisis.output}}\n\nAdapta las pruebas existentes que el cambio invalida y añade las que cubran los criterios (éxito, validación, permisos, sede e idempotencia cuando aplique). Ejecuta solo las pruebas afectadas. Si una prueba falla por un bug de la aplicación, déjala en rojo y nombra archivo y línea del bug. Termina con RESULTADO: VERDE o RESULTADO: ROJO."
+        }
+      ]
+    },
+    {
+      "type": "step",
+      "id": "revision",
+      "agent": "seguridad-auditoria",
+      "prompt": "Fase 4 de 4, solo lectura. Revisa con git diff los cambios de las tareas {{tareas}} contra los criterios:\n\n{{analisis.output}}\n\nResultado de QA:\n\n{{pruebas.output}}\n\nInforma de los hallazgos por severidad. Termina con VEREDICTO: APROBADO si no hay hallazgos críticos ni altos, o con VEREDICTO: REVISAR y la lista de correcciones."
+    },
+    {
+      "type": "step",
+      "id": "cierre",
+      "agent": "backend",
+      "prompt": "Cierre. Revisión de seguridad:\n\n{{revision.output}}\n\nSi termina con VEREDICTO: APROBADO, marca como hechas en los tasks.md de .kiro/specs las tareas {{tareas}}, con su verificación (pruebas ejecutadas y resultado). Si termina con VEREDICTO: REVISAR, no marques nada: llama a send_message con severity warning y la lista de correcciones para que una persona decida."
+    }
+  ]
+}
