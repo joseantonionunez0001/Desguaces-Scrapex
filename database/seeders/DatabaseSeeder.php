@@ -204,5 +204,8 @@ class DatabaseSeeder extends Seeder
                 ])
                 ->create();
         }
+
+        // 7. Proveedores de cada sede.
+        $this->call(ProveedorSeeder::class);
     }
 }

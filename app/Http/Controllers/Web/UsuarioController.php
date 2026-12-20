@@ -152,18 +152,25 @@ class UsuarioController extends Controller
     /**
      * PUT /admin/usuarios/{user}
      */
-    public function update(GuardarUsuarioRequest $request, User $user): RedirectResponse
+    public function update(GuardarUsuarioRequest $request, User $user, AdministracionDesguaces $administracion): RedirectResponse
     {
         $user = $this->gestionable($request->user(), $user);
         $datos = $request->validated();
 
+        $cambiaContrasena = filled($datos['password'] ?? null);
+
         $user->name = $datos['name'];
         $user->email = $datos['email'];
-        if (filled($datos['password'] ?? null)) {
+        if ($cambiaContrasena) {
             $user->password = $datos['password'];
         }
         $user->save();
         $user->syncRoles([$datos['rol']]);
+
+        // Una contraseña nueva corta los accesos anteriores (sesiones y tokens de API).
+        if ($cambiaContrasena) {
+            $administracion->revocarAccesos($user);
+        }
 
         return redirect()
             ->route('admin.usuarios.show', $user)

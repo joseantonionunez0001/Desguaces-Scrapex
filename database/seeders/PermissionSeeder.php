@@ -28,6 +28,7 @@ class PermissionSeeder extends Seeder
         'tipo_piezas',
         'piezas',
         'movimientos',
+        'proveedores',
     ];
 
     public const ACCIONES_CRUD = ['ver', 'crear', 'editar', 'eliminar'];

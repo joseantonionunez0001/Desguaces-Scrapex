@@ -26,7 +26,7 @@ La matriz de permisos está en `database/seeders/RolePermissionSeeder.php` y se 
      - `Sector` → `Patio`; `Fila` → `Sector`; `Posicion` → `Fila`; `Nivel` → `Posicion`.
      - `UbicacionVehiculo` → `Vehiculo`.
      - `TipoPieza` → `Categoria`; `Pieza` → `TipoPieza` → `Categoria`; `Movimiento` → `Categoria`.
-     - `RegistroSistema` → usuario autor.
+     - `RegistroSistema` → `registro_sistema.id_desguace`, la sede guardada al crear el registro (no la del autor actual). Si el autor cambia de sede después, el historial se queda en la sede donde ocurrió. Los registros anteriores a la migración se rellenaron con la sede actual de su autor.
    - La pertenencia no cambia si un padre está archivado (borrado lógico): el historial conserva sus registros.
    - Es **denegado por defecto**: un usuario autenticado sin sede, sin rol o de plataforma no ve ningún registro de inventario.
    - Sin usuario autenticado (consola, seeders) no restringe.

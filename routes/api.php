@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\PasilloApiController;
 use App\Http\Controllers\Api\PatioApiController;
 use App\Http\Controllers\Api\PiezaApiController;
 use App\Http\Controllers\Api\PosicionApiController;
+use App\Http\Controllers\Api\ProveedorApiController;
 use App\Http\Controllers\Api\RegistroSistemaApiController;
 use App\Http\Controllers\Api\SectorApiController;
 use App\Http\Controllers\Api\TipoPiezaApiController;
@@ -52,6 +53,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
             'tipo-piezas' => [TipoPiezaApiController::class, 'tipo_piezas'],
             'piezas' => [PiezaApiController::class, 'piezas'],
             'movimientos' => [MovimientoApiController::class, 'movimientos'],
+            'proveedores' => [ProveedorApiController::class, 'proveedores'],
         ];
 
         foreach ($recursos as $ruta => [$controlador, $permiso]) {

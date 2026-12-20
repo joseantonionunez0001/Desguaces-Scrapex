@@ -254,6 +254,26 @@ class UsuariosAdminWebTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'gema@scrapex.test']);
     }
 
+    public function test_cambiar_la_contrasena_desde_la_web_revoca_los_tokens_de_la_cuenta(): void
+    {
+        $admin = $this->usuarioConRol(RoleSeeder::ADMIN_DESGUACE);
+        $operario = $this->cuentaDeLaSede(['email' => 'token@scrapex.test'], RoleSeeder::OPERARIO);
+        $operario->createToken('movil');
+        $this->assertCount(1, $operario->tokens);
+
+        $this->actingAs($admin)
+            ->put(route('admin.usuarios.update', $operario), $this->datosCuenta([
+                'name' => $operario->name,
+                'email' => 'token@scrapex.test',
+                'password' => 'Nueva-Clave-2',
+                'password_confirmation' => 'Nueva-Clave-2',
+                'rol' => RoleSeeder::OPERARIO,
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertCount(0, $operario->fresh()->tokens);
+    }
+
     public function test_el_administrador_edita_y_elimina_una_cuenta_de_su_equipo(): void
     {
         $admin = $this->usuarioConRol(RoleSeeder::ADMIN_DESGUACE);

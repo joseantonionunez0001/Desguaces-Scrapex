@@ -10,7 +10,7 @@
     />
 
     <x-ui.alert type="info" class="mb-4">
-        Cada registro solo guarda el usuario y la fecha y hora. No se almacena qué acción realizó ni ningún otro detalle.
+        Cada registro guarda el usuario, la fecha y hora y el desguace. No guarda qué acción se realizó: el detalle de cada cambio de stock está en Movimientos.
         Esta pantalla es de solo consulta: los registros no se pueden modificar ni eliminar.
     </x-ui.alert>
 
@@ -25,10 +25,10 @@
     @endif
 
     <x-ui.filters>
-        <x-form.input name="q" label="Buscar por nombre o correo" :value="request('q')" :use-old="false" maxlength="100" placeholder="Nombre o correo" />
-        <x-form.select name="usuario" label="Usuario" :options="$usuarios" :value="request('usuario')" placeholder="Todos los usuarios" :use-old="false" />
-        <x-form.input name="desde" label="Desde" type="date" :value="request('desde')" :use-old="false" />
-        <x-form.input name="hasta" label="Hasta" type="date" :value="request('hasta')" :use-old="false" />
+        <x-form.input name="q" label="Buscar por nombre o correo" :value="request('q')" maxlength="100" placeholder="Nombre o correo" />
+        <x-form.select name="usuario" label="Usuario" :options="$usuarios" :value="request('usuario')" placeholder="Todos los usuarios" />
+        <x-form.input name="desde" label="Desde" type="date" :value="request('desde')" />
+        <x-form.input name="hasta" label="Hasta" type="date" :value="request('hasta')" />
     </x-ui.filters>
 
     <x-ui.card :title="$registros->total().' '.($registros->total() === 1 ? 'registro' : 'registros')" subtitle="Del más reciente al más antiguo." :padding="false">

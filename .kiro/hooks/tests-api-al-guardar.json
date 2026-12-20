@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Tests Api al guardar controladores API o routes/api.php",
+      "trigger": "PostFileSave",
+      "description": "Ejecuta php artisan test --filter=Api y muestra el resultado al guardar controladores API o routes/api.php.",
+      "matcher": "[\\\\/]app[\\\\/]Http[\\\\/]Controllers[\\\\/]Api[\\\\/]|[\\\\/]routes[\\\\/]api\\.php$",
+      "action": {
+        "type": "command",
+        "command": "powershell -NoProfile -Command \"Write-Output ('[' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '] php artisan test --filter=Api'); php artisan test --compact --filter=Api; exit 0\"",
+        "timeout": 900
+      }
+    }
+  ]
+}
