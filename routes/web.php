@@ -1,13 +1,18 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\DosFactoresController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\CookiesController;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
 })->name('home');
+
+// Elección del banner de cookies (aceptar o rechazar todas). Es pública y protegida por CSRF.
+Route::post('/cookies', [CookiesController::class, 'store'])->name('cookies.consentimiento');
 
 // Solo para invitados (no autenticados).
 Route::middleware('guest')->group(function () {
@@ -17,6 +22,10 @@ Route::middleware('guest')->group(function () {
 
     Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
     Route::post('/register', [RegisteredUserController::class, 'store'])->middleware('throttle:10,1');
+
+    // Segundo factor: el usuario ya ha pasado la contraseña y tiene el código pendiente.
+    Route::get('/dos-factores', [DosFactoresController::class, 'create'])->name('dos-factores.create');
+    Route::post('/dos-factores', [DosFactoresController::class, 'store'])->middleware('throttle:5,1')->name('dos-factores.store');
 });
 
 // Solo para usuarios autenticados.

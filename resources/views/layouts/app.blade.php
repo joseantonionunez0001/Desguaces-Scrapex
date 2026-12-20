@@ -6,6 +6,16 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Panel') · {{ config('navegacion.marca') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    {{-- Aplica el tema guardado antes de pintar la página (evita el parpadeo). --}}
+    <script>
+        (function () {
+            try {
+                var tema = localStorage.getItem('scrapex-tema');
+                var oscuro = tema === 'oscuro' || (tema !== 'claro' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                if (oscuro) { document.documentElement.classList.add('dark'); }
+            } catch (e) {}
+        })();
+    </script>
     {{-- Estilos de los avisos flotantes (PHPFlasher). Se publican con php artisan flasher:install. --}}
     <link rel="stylesheet" href="{{ asset('vendor/flasher/flasher.min.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/flasher/themes/flasher/flasher.min.css') }}">
@@ -47,5 +57,6 @@
         @endif
     @endforeach
     @flasher_render
+    <x-cookies.banner />
 </body>
 </html>

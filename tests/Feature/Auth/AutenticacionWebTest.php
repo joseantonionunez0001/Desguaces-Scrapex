@@ -99,16 +99,16 @@ class AutenticacionWebTest extends TestCase
         ])->assertSessionHasErrors('password');
     }
 
-    public function test_el_login_con_credenciales_correctas_abre_el_dashboard(): void
+    public function test_el_login_con_credenciales_correctas_pide_el_codigo_antes_de_entrar(): void
     {
         $usuario = User::factory()->create(['password' => 'Contrasena-Segura-1']);
 
         $this->post('/login', [
             'email' => $usuario->email,
             'password' => 'Contrasena-Segura-1',
-        ])->assertRedirect(route('dashboard'));
+        ])->assertRedirect(route('dos-factores.create'));
 
-        $this->assertAuthenticatedAs($usuario);
+        $this->assertGuest();
     }
 
     public function test_el_login_con_contrasena_incorrecta_no_autentica(): void

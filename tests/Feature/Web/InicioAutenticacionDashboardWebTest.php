@@ -31,7 +31,7 @@ class InicioAutenticacionDashboardWebTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee('Desguaces Scrapex')
-            ->assertSee('Sistema integral de gestión de desguaces')
+            ->assertSee('Controla los vehículos que llegan')
             ->assertSee(route('login'), false)
             ->assertSee(route('register'), false)
             ->assertDontSee('Ir al dashboard');
@@ -67,13 +67,15 @@ class InicioAutenticacionDashboardWebTest extends TestCase
             ->assertSee('Las credenciales no son correctas.');
     }
 
-    public function test_el_login_redirige_al_dashboard_tras_autenticarse(): void
+    public function test_el_login_con_contrasena_correcta_pasa_al_segundo_factor(): void
     {
         $usuario = $this->usuarioConRol(RoleSeeder::GERENTE);
         $usuario->update(['password' => 'Contrasena-Segura-1']);
 
         $this->post(route('login'), ['email' => $usuario->email, 'password' => 'Contrasena-Segura-1'])
-            ->assertRedirect(route('dashboard'));
+            ->assertRedirect(route('dos-factores.create'));
+
+        $this->assertGuest();
     }
 
     public function test_un_usuario_autenticado_no_ve_el_login_ni_el_registro(): void
