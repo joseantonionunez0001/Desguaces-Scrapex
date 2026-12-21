@@ -8,9 +8,13 @@ use App\Models\ModeloVehiculo;
 use App\Models\Movimiento;
 use App\Models\Pieza;
 use App\Models\TipoPieza;
+use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Illuminate\Support\ViewErrorBag;
+use Illuminate\Testing\TestResponse;
+use Tests\Support\LeeFormularios;
 use Tests\Support\PreparaAutorizacion;
 use Tests\TestCase;
 
@@ -20,7 +24,11 @@ use Tests\TestCase;
  */
 class PiezasWebTest extends TestCase
 {
-    use PreparaAutorizacion, RefreshDatabase;
+    use LeeFormularios, PreparaAutorizacion, RefreshDatabase;
+
+    private const CLAVE_YA_USADA = 'Esta clave de envío ya se usó en otra operación. Vuelve a abrir el formulario o genera una clave nueva.';
+
+    private const FORMULARIO_CADUCADO = 'El formulario ha caducado. Vuelve a abrirlo e inténtalo de nuevo.';
 
     private Categoria $electricidad;
 
@@ -84,6 +92,20 @@ class PiezasWebTest extends TestCase
             'id_etiqueta' => $this->hueco->id_etiqueta,
             'clave_envio' => (string) Str::uuid(),
         ], $sobrescribir);
+    }
+
+    /**
+     * El usuario envía el alta desde su pantalla y sigue la redirección, como el navegador: si el envío tiene
+     * errores, la respuesta es el formulario de alta que se vuelve a mostrar.
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    private function enviarElAltaDesdeElFormulario(User $usuario, array $datos): TestResponse
+    {
+        return $this->actingAs($usuario)
+            ->from(route('piezas.create'))
+            ->followingRedirects()
+            ->post(route('piezas.store'), $datos);
     }
 
     // ---------- Acceso ----------
@@ -378,6 +400,75 @@ class PiezasWebTest extends TestCase
         $this->assertSame(0, Pieza::count());
     }
 
+    /**
+     * Otro gerente ya usó la clave en su alta: el formulario vuelve con el mensaje del servidor en un aviso
+     * antes del botón de registro, una clave nueva en el campo oculto y el nombre escrito. No se crea la pieza.
+     */
+    public function test_el_alta_con_una_clave_ya_usada_muestra_el_aviso_antes_del_boton_y_lleva_una_clave_nueva_sin_crear_la_pieza(): void
+    {
+        $claveUsada = (string) Str::uuid();
+        $this->actingAs($this->usuarioConRol(RoleSeeder::GERENTE))
+            ->post(route('piezas.store'), $this->alta(['clave_envio' => $claveUsada]))
+            ->assertRedirect();
+
+        $respuesta = $this->enviarElAltaDesdeElFormulario(
+            $this->usuarioConRol(RoleSeeder::GERENTE),
+            $this->alta(['nombre' => 'Faro antiniebla', 'clave_envio' => $claveUsada]),
+        );
+
+        $respuesta->assertOk()->assertSeeInOrder([self::CLAVE_YA_USADA, 'Registrar pieza']);
+        $this->assertStringContainsString(self::CLAVE_YA_USADA, $this->textoDeLosAvisos($respuesta));
+        $this->assertClaveDeEnvioNueva($respuesta, $claveUsada);
+        $this->assertSame('Faro antiniebla', $this->valorDelCampo($respuesta, 'nombre'));
+        $this->assertDatabaseCount('piezas', 1);
+        $this->assertDatabaseMissing('piezas', ['nombre' => 'Faro antiniebla']);
+    }
+
+    /**
+     * Con un error solo en otro campo, el alta conserva la clave (un doble envío posterior no duplica la
+     * pieza) y no muestra ningún aviso de clave.
+     *
+     * Con el nombre corregido, el alta se envía dos veces con esa clave. Los dos envíos redirigen a la ficha
+     * de la pieza creada en el primero y el stock cambia una sola vez: quedan una pieza, una Entrada y un
+     * registro de auditoría.
+     */
+    public function test_el_alta_con_el_nombre_vacio_conserva_la_clave_y_no_muestra_el_aviso_de_clave(): void
+    {
+        $gerente = $this->usuarioConRol(RoleSeeder::GERENTE);
+        $clave = (string) Str::uuid();
+
+        $respuesta = $this->enviarElAltaDesdeElFormulario(
+            $gerente,
+            $this->alta(['nombre' => '', 'clave_envio' => $clave]),
+        );
+
+        $respuesta->assertOk()
+            ->assertSee('El campo nombre es obligatorio.')
+            ->assertDontSee(self::CLAVE_YA_USADA)
+            ->assertDontSee(self::FORMULARIO_CADUCADO);
+        $this->assertSame($clave, $this->valorDelCampo($respuesta, 'clave_envio'));
+        $this->assertDatabaseCount('piezas', 0);
+
+        $altaCorregida = $this->alta(['nombre' => 'Alternador 90A', 'clave_envio' => $clave]);
+        $primerEnvio = $this->actingAs($gerente)->from(route('piezas.create'))->post(route('piezas.store'), $altaCorregida);
+        $pieza = Pieza::firstOrFail();
+        $segundoEnvio = $this->actingAs($gerente)->from(route('piezas.create'))->post(route('piezas.store'), $altaCorregida);
+
+        $primerEnvio->assertRedirect(route('piezas.show', $pieza));
+        $segundoEnvio->assertRedirect(route('piezas.show', $pieza));
+        $this->assertDatabaseCount('piezas', 1);
+        $this->assertSame(5, $pieza->fresh()->stock);
+        $this->assertDatabaseCount('movimientos', 1);
+        $this->assertDatabaseHas('movimientos', [
+            'id_pieza' => $pieza->id_pieza,
+            'tipo_movimiento' => Movimiento::ENTRADA,
+            'clave_envio' => $clave,
+            'saldo_anterior' => 0,
+            'saldo_posterior' => 5,
+        ]);
+        $this->assertDatabaseCount('registro_sistema', 1);
+    }
+
     // ---------- Edición ----------
 
     public function test_el_formulario_de_edicion_muestra_los_datos_actuales_sin_editar_el_stock(): void
@@ -390,6 +481,29 @@ class PiezasWebTest extends TestCase
             ->assertSee('6 unidades')
             ->assertDontSee('name="stock"', false)
             ->assertDontSee('name="cantidad"', false);
+    }
+
+    /**
+     * La clave de envío solo existe en el alta: la edición no lleva el campo oculto ni muestra su aviso,
+     * aunque la vista reciba un error de clave_envio. Sin ese error el aviso no saldría en ningún caso, así que
+     * un alta rechazada lo deja en la sesión justo antes de abrir la edición.
+     *
+     * No se comprueba la sesión entre las dos peticiones: con la serialización JSON de la sesión, leerla desde
+     * la prueba reconstruye la bolsa de errores y la petición siguiente la recibiría vacía.
+     */
+    public function test_el_formulario_de_edicion_no_lleva_clave_de_envio_ni_su_aviso(): void
+    {
+        $pieza = $this->pieza(['nombre' => 'Faro antiguo']);
+        $gerente = $this->usuarioConRol(RoleSeeder::GERENTE);
+        $this->actingAs($gerente)->post(route('piezas.store'), $this->alta(['clave_envio' => 'abc']))->assertRedirect();
+
+        $respuesta = $this->actingAs($gerente)->get(route('piezas.edit', $pieza));
+
+        $respuesta->assertOk()
+            ->assertViewHas('errors', fn (ViewErrorBag $errores): bool => $errores->first('clave_envio') === self::FORMULARIO_CADUCADO)
+            ->assertSee('Guardar cambios')
+            ->assertDontSee('name="clave_envio"', false)
+            ->assertDontSee(self::FORMULARIO_CADUCADO);
     }
 
     public function test_un_gerente_edita_una_pieza_y_se_conservan_el_stock_y_quien_la_registro(): void

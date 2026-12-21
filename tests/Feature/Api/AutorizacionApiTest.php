@@ -7,6 +7,7 @@ use App\Models\RegistroSistema;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\Support\PreparaAutorizacion;
 use Tests\TestCase;
@@ -187,6 +188,7 @@ class AutorizacionApiTest extends TestCase
             'accion' => 'compra',
             'cantidad' => 7,
             'destino' => $inventario['etiqueta']->id_etiqueta,
+            'clave_envio' => (string) Str::uuid(),
         ])->assertStatus(201);
 
         $this->assertSame(12, $pieza->fresh()->stock);

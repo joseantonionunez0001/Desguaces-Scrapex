@@ -14,6 +14,8 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use Tests\Support\LeeFormularios;
 use Tests\Support\PreparaAutorizacion;
 use Tests\TestCase;
 
@@ -23,7 +25,11 @@ use Tests\TestCase;
  */
 class MovimientosWebTest extends TestCase
 {
-    use PreparaAutorizacion, RefreshDatabase;
+    use LeeFormularios, PreparaAutorizacion, RefreshDatabase;
+
+    private const CLAVE_YA_USADA = 'Esta clave de envío ya se usó en otra operación. Vuelve a abrir el formulario o genera una clave nueva.';
+
+    private const FORMULARIO_CADUCADO = 'El formulario ha caducado. Vuelve a abrirlo e inténtalo de nuevo.';
 
     private Categoria $categoria;
 
@@ -54,6 +60,20 @@ class MovimientosWebTest extends TestCase
     private function registrar(string $accion, array $datos): void
     {
         app(InventarioPiezas::class)->registrar($this->pieza->fresh(), $accion, $datos, $this->gerente, (string) Str::uuid());
+    }
+
+    /**
+     * El gerente envía el paso 2 desde su pantalla y sigue la redirección, como el navegador: si el envío
+     * tiene errores, la respuesta es el formulario que se vuelve a mostrar.
+     *
+     * @param  array<string, mixed>  $datos
+     */
+    private function enviarDesdeElFormulario(array $datos): TestResponse
+    {
+        return $this->actingAs($this->gerente)
+            ->from(route('movimientos.create', ['pieza' => $this->pieza->id_pieza]))
+            ->followingRedirects()
+            ->post(route('movimientos.store', $this->pieza), $datos);
     }
 
     // ---------- Acceso ----------
@@ -242,6 +262,78 @@ class MovimientosWebTest extends TestCase
             ->assertSessionHasErrors(['clave_envio' => 'El formulario ha caducado. Vuelve a abrirlo e inténtalo de nuevo.']);
 
         $this->assertSame(6, $this->pieza->fresh()->stock);
+    }
+
+    /**
+     * La clave ya se usó en una compra: el formulario vuelve con el mensaje del servidor dentro del aviso, una
+     * clave nueva en el campo oculto y la acción y la cantidad elegidas. El reintento registra la venta.
+     */
+    public function test_una_clave_usada_en_otra_operacion_muestra_el_aviso_y_el_reintento_con_la_clave_nueva_registra_la_venta(): void
+    {
+        $clave = (string) Str::uuid();
+        $this->actingAs($this->gerente)->post(route('movimientos.store', $this->pieza), [
+            'accion' => 'compra', 'cantidad' => 2, 'destino' => $this->hueco->id_etiqueta, 'clave_envio' => $clave,
+        ])->assertRedirect(route('piezas.show', $this->pieza));
+        $venta = ['accion' => 'venta', 'cantidad' => 3, 'origen' => (string) $this->hueco->id_etiqueta];
+
+        $respuesta = $this->enviarDesdeElFormulario([...$venta, 'clave_envio' => $clave]);
+
+        $respuesta->assertOk();
+        $this->assertStringContainsString(self::CLAVE_YA_USADA, $this->textoDeLosAvisos($respuesta));
+        $claveNueva = $this->assertClaveDeEnvioNueva($respuesta, $clave);
+        $this->assertSame('venta', $this->opcionElegida($respuesta, 'accion'));
+        $this->assertSame('3', $this->valorDelCampo($respuesta, 'cantidad'));
+
+        $this->actingAs($this->gerente)->post(route('movimientos.store', $this->pieza), [...$venta, 'clave_envio' => $claveNueva])
+            ->assertRedirect(route('piezas.show', $this->pieza))
+            ->assertSessionHas('success');
+        $this->assertDatabaseHas('movimientos', ['tipo_movimiento' => 'venta', 'cantidad' => 3, 'clave_envio' => $claveNueva]);
+        $this->assertSame(1, Movimiento::where('tipo_movimiento', 'venta')->count());
+        $this->assertSame(5, $this->pieza->fresh()->stock);
+    }
+
+    /**
+     * Sin clave, o con una que no es un UUID, el formulario vuelve con «El formulario ha caducado…» dentro del
+     * aviso y una clave nueva en el campo oculto. No se registra nada.
+     */
+    public function test_un_formulario_caducado_muestra_el_aviso_y_lleva_una_clave_nueva(): void
+    {
+        $venta = ['accion' => 'venta', 'cantidad' => 1, 'origen' => (string) $this->hueco->id_etiqueta];
+
+        $sinClave = $this->enviarDesdeElFormulario($venta);
+        $conClaveNoValida = $this->enviarDesdeElFormulario([...$venta, 'clave_envio' => 'abc']);
+
+        $sinClave->assertOk();
+        $this->assertStringContainsString(self::FORMULARIO_CADUCADO, $this->textoDeLosAvisos($sinClave));
+        $this->assertClaveDeEnvioNueva($sinClave, null);
+        $conClaveNoValida->assertOk();
+        $this->assertStringContainsString(self::FORMULARIO_CADUCADO, $this->textoDeLosAvisos($conClaveNoValida));
+        $this->assertClaveDeEnvioNueva($conClaveNoValida, 'abc');
+        $this->assertSame(0, Movimiento::where('tipo_movimiento', 'venta')->count());
+        $this->assertSame(6, $this->pieza->fresh()->stock);
+    }
+
+    /**
+     * Con un error solo en otro campo, el formulario conserva la clave y no muestra ningún aviso de clave. El
+     * envío corregido, repetido con esa clave, registra un solo movimiento.
+     */
+    public function test_un_error_en_otro_campo_conserva_la_clave_y_el_doble_envio_corregido_registra_un_solo_movimiento(): void
+    {
+        $clave = (string) Str::uuid();
+        $venta = ['accion' => 'venta', 'cantidad' => 1, 'origen' => (string) $this->hueco->id_etiqueta, 'clave_envio' => $clave];
+
+        $respuesta = $this->enviarDesdeElFormulario([...$venta, 'cantidad' => 0]);
+
+        $respuesta->assertOk()
+            ->assertSee('El campo cantidad debe ser como mínimo 1.')
+            ->assertDontSee(self::CLAVE_YA_USADA)
+            ->assertDontSee(self::FORMULARIO_CADUCADO);
+        $this->assertSame($clave, $this->valorDelCampo($respuesta, 'clave_envio'));
+
+        $this->actingAs($this->gerente)->post(route('movimientos.store', $this->pieza), $venta)->assertRedirect(route('piezas.show', $this->pieza));
+        $this->actingAs($this->gerente)->post(route('movimientos.store', $this->pieza), $venta)->assertRedirect(route('piezas.show', $this->pieza));
+        $this->assertSame(1, Movimiento::where('clave_envio', $clave)->count());
+        $this->assertSame(5, $this->pieza->fresh()->stock);
     }
 
     public function test_no_se_registran_movimientos_de_una_pieza_archivada_o_inexistente(): void

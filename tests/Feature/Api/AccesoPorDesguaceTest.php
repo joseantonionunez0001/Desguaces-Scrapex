@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Vehiculo;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\Support\PreparaAutorizacion;
 use Tests\TestCase;
@@ -290,10 +291,11 @@ class AccesoPorDesguaceTest extends TestCase
             'nombre' => 'Faro', 'precio' => 30, 'estado' => 'Buen estado', 'stock_minimo' => 1,
             'id_tipo_pieza' => $this->invA['tipo']->id_pieza,
             'cantidad' => 3, 'id_etiqueta' => $this->invA['etiqueta']->id_etiqueta,
+            'clave_envio' => (string) Str::uuid(),
         ])->assertStatus(201)->assertJsonPath('data.stock', 3)->json('data.id_pieza');
         $this->postJson('/api/movimientos', [
             'id_pieza' => $idPieza, 'accion' => 'compra', 'cantidad' => 2,
-            'destino' => $this->invA['etiqueta']->id_etiqueta,
+            'destino' => $this->invA['etiqueta']->id_etiqueta, 'clave_envio' => (string) Str::uuid(),
         ])->assertStatus(201);
         $this->assertSame(5, Pieza::findOrFail($idPieza)->stock);
         $this->assertSame($gerente->id, Pieza::findOrFail($idPieza)->id_usuario);
@@ -411,10 +413,14 @@ class AccesoPorDesguaceTest extends TestCase
             'niveles' => [['id_posicion' => $b['posicion']->id_posicion, 'numero_nivel' => '1'], 'id_posicion'],
             'categorias' => [['nombre' => 'C', 'id_desguace' => $this->sedeA->id_desguace, 'id_modulo' => $b['modulo']->id_modulo], 'id_modulo'],
             'tipo-piezas' => [['nombre' => 'T', 'fabricante' => 'F', 'categoria' => 'C', 'id_categoria' => $b['categoria']->categoria_id], 'id_categoria'],
-            'movimientos' => [['id_pieza' => $b['pieza']->id_pieza, 'accion' => 'venta', 'cantidad' => 1, 'origen' => 'pendiente'], 'id_pieza'],
+            'movimientos' => [[
+                'id_pieza' => $b['pieza']->id_pieza, 'accion' => 'venta', 'cantidad' => 1, 'origen' => 'pendiente',
+                'clave_envio' => (string) Str::uuid(),
+            ], 'id_pieza'],
             'piezas' => [[
                 'nombre' => 'P', 'precio' => 1, 'estado' => 'Buen estado', 'stock_minimo' => 1,
                 'id_tipo_pieza' => $b['tipo']->id_pieza, 'cantidad' => 1, 'id_etiqueta' => $this->invA['etiqueta']->id_etiqueta,
+                'clave_envio' => (string) Str::uuid(),
             ], 'id_tipo_pieza'],
         ];
 
@@ -422,10 +428,11 @@ class AccesoPorDesguaceTest extends TestCase
         $this->postJson('/api/piezas', [
             'nombre' => 'P', 'precio' => 1, 'estado' => 'Buen estado', 'stock_minimo' => 1,
             'id_tipo_pieza' => $this->invA['tipo']->id_pieza, 'cantidad' => 1, 'id_etiqueta' => $b['etiqueta']->id_etiqueta,
+            'clave_envio' => (string) Str::uuid(),
         ])->assertStatus(422)->assertJsonValidationErrors('id_etiqueta');
         $this->postJson('/api/movimientos', [
             'id_pieza' => $this->invA['pieza']->id_pieza, 'accion' => 'traslado', 'cantidad' => 1,
-            'origen' => 'pendiente', 'destino' => $b['etiqueta']->id_etiqueta,
+            'origen' => 'pendiente', 'destino' => $b['etiqueta']->id_etiqueta, 'clave_envio' => (string) Str::uuid(),
         ])->assertStatus(422)->assertJsonValidationErrors('destino');
         $this->assertSame(5, $this->invA['pieza']->fresh()->stock);
 
@@ -449,6 +456,7 @@ class AccesoPorDesguaceTest extends TestCase
         $this->postJson('/api/piezas', [
             'nombre' => 'P', 'precio' => 1, 'estado' => 'Usada', 'stock' => 1, 'stock_minimo' => 1,
             'id_usuario' => $b['autor']->id, 'id_tipo_pieza' => $a['tipo']->id_pieza,
+            'clave_envio' => (string) Str::uuid(),
         ])->assertStatus(422)->assertJsonValidationErrors('id_usuario');
 
         // Categoria que referencia un vehiculo de otra sede.

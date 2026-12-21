@@ -5,9 +5,17 @@ namespace Tests\Feature\Web;
 use App\Models\Desguace;
 use App\Models\User;
 use App\Models\Vehiculo;
+use Closure;
 use Database\Factories\DesguaceFactory;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use RuntimeException;
 use Tests\Support\PreparaAutorizacion;
 use Tests\TestCase;
 
@@ -19,6 +27,25 @@ use Tests\TestCase;
 class UsuariosAdminWebTest extends TestCase
 {
     use PreparaAutorizacion, RefreshDatabase;
+
+    /**
+     * Mensaje de la excepción con la que las pruebas de transacción interrumpen el alta o la edición.
+     */
+    private const FALLO_PROVOCADO = 'Fallo provocado por la prueba de transacción';
+
+    /**
+     * Escrituras de store() y update() que anotan las pruebas de transacción. El borrado de sesiones lleva
+     * la condición por user_id de revocarAccesos() para no confundirlo con la limpieza de sesiones
+     * caducadas que hace el manejador de sesiones.
+     */
+    private const ESCRITURAS_VIGILADAS = [
+        'insert into "users"',
+        'update "users"',
+        'delete from "model_has_roles"',
+        'insert into "model_has_roles"',
+        'delete from "personal_access_tokens"',
+        'delete from "sessions" where "user_id"',
+    ];
 
     protected function setUp(): void
     {
@@ -60,6 +87,89 @@ class UsuariosAdminWebTest extends TestCase
             'password_confirmation' => 'Clave-Segura-1',
             'rol' => RoleSeeder::GERENTE,
         ], $sobrescribir);
+    }
+
+    /**
+     * Anota en orden las escrituras vigiladas que llegan a ejecutarse. QueryExecuted solo se emite cuando
+     * la sentencia ha terminado, así que una escritura anotada se ejecutó de verdad.
+     *
+     * @return object{ejecutadas: list<string>}
+     */
+    private function anotarEscrituras(): object
+    {
+        $escrituras = (object) ['ejecutadas' => []];
+
+        DB::listen(function (QueryExecuted $consulta) use ($escrituras): void {
+            foreach (self::ESCRITURAS_VIGILADAS as $escritura) {
+                if (str_starts_with($consulta->sql, $escritura)) {
+                    $escrituras->ejecutadas[] = $escritura;
+                }
+            }
+        });
+
+        return $escrituras;
+    }
+
+    /**
+     * Lanza FALLO_PROVOCADO cuando la conexión va a ejecutar la sentencia que empieza por $sentencia.
+     * La sentencia no llega a la base de datos.
+     */
+    private function fallarAntesDe(string $sentencia): void
+    {
+        DB::beforeExecuting(function (string $sql) use ($sentencia): void {
+            if (str_starts_with($sql, $sentencia)) {
+                throw new RuntimeException(self::FALLO_PROVOCADO);
+            }
+        });
+    }
+
+    /**
+     * Lanza FALLO_PROVOCADO en cuanto termina la sentencia que empieza por $sentencia: la sentencia se
+     * ejecuta y la excepción sale de la misma llamada que la envió. Justo antes ejecuta $antesDeFallar,
+     * que consulta el estado dentro de la transacción. Se registra después de anotarEscrituras() para que
+     * la sentencia quede anotada antes del fallo.
+     *
+     * @param  Closure(): void  $antesDeFallar
+     */
+    private function fallarDespuesDe(string $sentencia, Closure $antesDeFallar): void
+    {
+        DB::listen(function (QueryExecuted $consulta) use ($sentencia, $antesDeFallar): void {
+            if (str_starts_with($consulta->sql, $sentencia)) {
+                $antesDeFallar();
+
+                throw new RuntimeException(self::FALLO_PROVOCADO);
+            }
+        });
+    }
+
+    /**
+     * La petición termina en 500 por la excepción que provoca la prueba y no por otra.
+     */
+    private function assertTerminaPorElFalloProvocado(TestResponse $respuesta): void
+    {
+        $respuesta->assertInternalServerError();
+        Exceptions::assertReported(fn (RuntimeException $error): bool => $error->getMessage() === self::FALLO_PROVOCADO);
+    }
+
+    /**
+     * Sesión abierta de la cuenta en la tabla sessions, con las columnas que guarda el manejador de
+     * sesiones en base de datos (la tabla no tiene modelo ni factory). last_activity es la hora actual
+     * para que la limpieza de sesiones caducadas no la borre durante la petición.
+     */
+    private function sesionAbiertaDe(User $usuario): string
+    {
+        $idSesion = Str::random(40);
+
+        DB::table('sessions')->insert([
+            'id' => $idSesion,
+            'user_id' => $usuario->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'PHPUnit',
+            'payload' => '',
+            'last_activity' => now()->getTimestamp(),
+        ]);
+
+        return $idSesion;
     }
 
     public function test_un_invitado_es_redirigido_al_login(): void
@@ -546,15 +656,168 @@ class UsuariosAdminWebTest extends TestCase
 
     public function test_una_cuenta_sin_sede_ve_el_aviso_y_queda_bloqueada(): void
     {
-        $sinSede = $this->usuarioSinSede(RoleSeeder::GERENTE);
+        foreach ([RoleSeeder::ADMIN_DESGUACE, RoleSeeder::GERENTE, RoleSeeder::OPERARIO] as $rol) {
+            $sinSede = $this->usuarioSinSede($rol);
 
-        $this->actingAs($sinSede)->get(route('dashboard'))
-            ->assertOk()
-            ->assertSee('Contacta con administración')
-            ->assertDontSee(route('vehiculos.index'));
+            $this->actingAs($sinSede)->get(route('dashboard'))
+                ->assertOk()
+                ->assertSee('Contacta con administración')
+                ->assertDontSee(route('vehiculos.index'))
+                ->assertDontSee(route('admin.usuarios.index'));
 
-        $this->actingAs($sinSede)->get(route('vehiculos.index'))
-            ->assertForbidden()
-            ->assertSee('Contacta con administración');
+            $this->actingAs($sinSede)->get(route('vehiculos.index'))
+                ->assertForbidden()
+                ->assertSee('Contacta con administración');
+            $this->actingAs($sinSede)->get(route('admin.usuarios.index'))
+                ->assertForbidden()
+                ->assertSee('Contacta con administración');
+        }
+    }
+
+    // ---------- Transacciones del alta y la edición (tarea 4 de roles-permisos) ----------
+
+    /**
+     * Criterio 15: store() guarda la cuenta y su rol en un solo DB::transaction.
+     *
+     * Fallo provocado: una RuntimeException justo antes de ejecutar el insert into "model_has_roles" de
+     * syncRoles(). Para entonces ya se han ejecutado el insert into "users" y el delete from
+     * "model_has_roles" con el que Spatie vacía los roles de la cuenta nueva. La cuenta llegó a guardarse
+     * (el evento created le dio un id) y después no queda, así que la prueba demuestra el rollback y no
+     * solo que el alta no se hizo.
+     *
+     * Con RefreshDatabase la prueba ya corre dentro de una transacción, de modo que la del controlador es
+     * un savepoint anidado sobre SQLite en memoria. El rollback se comporta igual, pero no es una
+     * transacción independiente de MySQL.
+     */
+    public function test_un_fallo_al_asignar_el_rol_deshace_el_alta_de_la_cuenta(): void
+    {
+        Exceptions::fake([RuntimeException::class]);
+        $admin = $this->usuarioConRol(RoleSeeder::ADMIN_DESGUACE);
+        $usuariosAntes = User::withTrashed()->count();
+        $cuentaCreada = null;
+        User::created(function (User $cuenta) use (&$cuentaCreada): void {
+            $cuentaCreada = $cuenta;
+        });
+        $escrituras = $this->anotarEscrituras();
+        $this->fallarAntesDe('insert into "model_has_roles"');
+
+        $respuesta = $this->actingAs($admin)->post(route('admin.usuarios.store'), $this->datosCuenta());
+
+        $this->assertTerminaPorElFalloProvocado($respuesta);
+        $this->assertSame(['insert into "users"', 'delete from "model_has_roles"'], $escrituras->ejecutadas);
+        $this->assertInstanceOf(User::class, $cuentaCreada);
+        $this->assertDatabaseMissing('users', ['email' => 'gema@scrapex.test']);
+        $this->assertDatabaseMissing('model_has_roles', [
+            'model_type' => $cuentaCreada->getMorphClass(),
+            'model_id' => $cuentaCreada->id,
+        ]);
+        $this->assertDatabaseCount('users', $usuariosAntes);
+    }
+
+    /**
+     * Tarea 4 en update(): los datos y el rol se guardan en un solo DB::transaction. Complementa el
+     * criterio 16 en una edición sin contraseña nueva.
+     *
+     * Se cambian el nombre, el correo y el rol (de operario a gerente), sin contraseña nueva. Fallo
+     * provocado: una RuntimeException justo antes de ejecutar el insert into "model_has_roles" de
+     * syncRoles(), cuando ya se han ejecutado el update de "users" y el delete from "model_has_roles" que
+     * quita el rol de operario. La cuenta recupera su nombre, su correo y su rol. Esta edición no cambia la
+     * contraseña, así que el hash solo confirma que esa columna sigue igual.
+     *
+     * Con RefreshDatabase la prueba ya corre dentro de una transacción, de modo que la del controlador es
+     * un savepoint anidado sobre SQLite en memoria. El rollback se comporta igual, pero no es una
+     * transacción independiente de MySQL.
+     */
+    public function test_un_fallo_al_asignar_el_rol_deshace_la_edicion_de_la_cuenta(): void
+    {
+        Exceptions::fake([RuntimeException::class]);
+        $admin = $this->usuarioConRol(RoleSeeder::ADMIN_DESGUACE);
+        $operario = $this->cuentaDeLaSede(['name' => 'Olga Operaria', 'email' => 'olga@scrapex.test'], RoleSeeder::OPERARIO);
+        $hashAnterior = $operario->password;
+        $escrituras = $this->anotarEscrituras();
+        $this->fallarAntesDe('insert into "model_has_roles"');
+
+        $respuesta = $this->actingAs($admin)->put(route('admin.usuarios.update', $operario), $this->datosCuenta([
+            'name' => 'Olga Gerente',
+            'email' => 'olga.gerente@scrapex.test',
+            'password' => '',
+            'password_confirmation' => '',
+            'rol' => RoleSeeder::GERENTE,
+        ]));
+
+        $this->assertTerminaPorElFalloProvocado($respuesta);
+        $this->assertSame(['update "users"', 'delete from "model_has_roles"'], $escrituras->ejecutadas);
+        $cuenta = $operario->fresh();
+        $this->assertSame('Olga Operaria', $cuenta->name);
+        $this->assertSame('olga@scrapex.test', $cuenta->email);
+        $this->assertSame($hashAnterior, $cuenta->password);
+        $this->assertSame([RoleSeeder::OPERARIO], $cuenta->getRoleNames()->all());
+    }
+
+    /**
+     * Criterio 16: update() guarda datos, rol y revocación de accesos en un solo DB::transaction.
+     *
+     * La prueba usa el AdministracionDesguaces real y activa el driver de sesiones database (el valor por
+     * defecto de config/session.php; phpunit.xml usa array) para que revocarAccesos() ejecute sus dos
+     * borrados. La conexión de sesiones se deja en la predeterminada, SQLite en memoria. Un doble del
+     * servicio solo demostraría que se deshace lo que hace el doble, no lo que hace revocarAccesos().
+     *
+     * Fallo provocado: una RuntimeException en cuanto termina el delete from "sessions" de
+     * revocarAccesos(), dentro de esa misma llamada. Antes se han ejecutado el update de "users", el delete
+     * y el insert de "model_has_roles" y el delete de "personal_access_tokens". El fallo llega después del
+     * borrado de sesiones, y no antes, para que la sesión también se borre de verdad y su comprobación
+     * demuestre el rollback. En el momento del fallo la prueba comprueba que el token y la sesión ya no
+     * están; después del rollback vuelven a estar.
+     *
+     * Con RefreshDatabase la prueba ya corre dentro de una transacción, de modo que la del controlador es
+     * un savepoint anidado sobre SQLite en memoria. El rollback se comporta igual, pero no es una
+     * transacción independiente de MySQL.
+     */
+    public function test_un_fallo_al_revocar_los_accesos_deshace_la_edicion_y_restaura_token_y_sesion(): void
+    {
+        config(['session.driver' => 'database', 'session.connection' => null]);
+        Exceptions::fake([RuntimeException::class]);
+        $admin = $this->usuarioConRol(RoleSeeder::ADMIN_DESGUACE);
+        $operario = $this->cuentaDeLaSede([
+            'name' => 'Olga Operaria',
+            'email' => 'olga@scrapex.test',
+            'password' => 'Clave-Anterior-1',
+        ], RoleSeeder::OPERARIO);
+        $hashAnterior = $operario->password;
+        $token = $operario->createToken('movil')->accessToken;
+        $idSesion = $this->sesionAbiertaDe($operario);
+        $escrituras = $this->anotarEscrituras();
+        $accesosAlFallar = (object) ['hayToken' => null, 'haySesion' => null];
+        $this->fallarDespuesDe('delete from "sessions" where "user_id"', function () use ($accesosAlFallar, $operario, $idSesion): void {
+            $accesosAlFallar->hayToken = $operario->tokens()->exists();
+            $accesosAlFallar->haySesion = DB::table('sessions')->where('id', $idSesion)->exists();
+        });
+
+        $respuesta = $this->actingAs($admin)->put(route('admin.usuarios.update', $operario), $this->datosCuenta([
+            'name' => 'Olga Gerente',
+            'email' => 'olga.gerente@scrapex.test',
+            'password' => 'Nueva-Clave-2',
+            'password_confirmation' => 'Nueva-Clave-2',
+            'rol' => RoleSeeder::GERENTE,
+        ]));
+
+        $this->assertTerminaPorElFalloProvocado($respuesta);
+        $this->assertSame([
+            'update "users"',
+            'delete from "model_has_roles"',
+            'insert into "model_has_roles"',
+            'delete from "personal_access_tokens"',
+            'delete from "sessions" where "user_id"',
+        ], $escrituras->ejecutadas);
+        $this->assertFalse($accesosAlFallar->hayToken);
+        $this->assertFalse($accesosAlFallar->haySesion);
+        $cuenta = $operario->fresh();
+        $this->assertSame('Olga Operaria', $cuenta->name);
+        $this->assertSame('olga@scrapex.test', $cuenta->email);
+        $this->assertSame($hashAnterior, $cuenta->password);
+        $this->assertTrue(Hash::check('Clave-Anterior-1', $cuenta->password));
+        $this->assertSame([RoleSeeder::OPERARIO], $cuenta->getRoleNames()->all());
+        $this->assertModelExists($token);
+        $this->assertDatabaseHas('sessions', ['id' => $idSesion, 'user_id' => $operario->id]);
     }
 }

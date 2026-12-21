@@ -6,6 +6,7 @@ use App\Models\Desguace;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\PermissionSeeder;
+use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
@@ -44,6 +45,30 @@ class SpatieSeedersTest extends TestCase
 
         $anterior = Role::findByName(RoleSeeder::ADMINISTRADOR, 'web');
         $this->assertSame(0, $anterior->permissions()->count());
+    }
+
+    /**
+     * Una base que viene de una versión anterior puede tener permisos en el rol "administrador". El comando
+     * que se ejecuta tras desplegar se los retira y la cuenta que solo tiene ese rol se queda sin permisos.
+     */
+    public function test_sincronizar_permisos_retira_al_rol_anterior_administrador_los_permisos_que_tuviera(): void
+    {
+        $this->seed([PermissionSeeder::class, RoleSeeder::class, RolePermissionSeeder::class]);
+        $anterior = Role::findByName(RoleSeeder::ADMINISTRADOR, 'web');
+        $anterior->givePermissionTo(Permission::all());
+        $usuario = User::factory()->create();
+        $usuario->assignRole(RoleSeeder::ADMINISTRADOR);
+        $this->assertTrue($usuario->can('usuarios.asignar_roles'), 'La preparación debe dar permisos efectivos al rol anterior.');
+
+        $this->artisan('scrapex:sincronizar-permisos')->assertExitCode(0);
+
+        $this->assertSame(0, $anterior->permissions()->count());
+        $usuario = $usuario->fresh();
+        $this->assertSame([RoleSeeder::ADMINISTRADOR], $usuario->getRoleNames()->all());
+        $this->assertCount(0, $usuario->getAllPermissions());
+        foreach (Permission::query()->pluck('name') as $permiso) {
+            $this->assertFalse($usuario->can($permiso), "El rol anterior no debe conceder {$permiso}");
+        }
     }
 
     public function test_la_plataforma_no_tiene_permisos_de_inventario(): void
