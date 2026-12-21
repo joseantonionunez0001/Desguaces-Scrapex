@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "scrapex-base-de-datos",
+  "version": "1.0.0",
+  "description": "Gestión y comprobación de la base de datos de Desguaces Scrapex: estructura de piezas, movimientos y existencias, integridad del inventario en solo lectura y migración SQLite a MySQL con protección de los datos existentes.",
+  "author": {
+    "name": "Equipo Desguaces Scrapex"
+  },
+  "keywords": [
+    "scrapex-db",
+    "base de datos scrapex",
+    "comprobar inventario",
+    "migración sqlite mysql",
+    "migracion sqlite mysql",
+    "verificar existencias",
+    "integridad del inventario",
+    "desguacetfg"
+  ],
+  "license": "UNLICENSED"
+}

@@ -22,6 +22,12 @@
     "permissions": {
         "rules": [
             {
+                "capability": "mcp",
+                "match": ["laravel-boost/*"],
+                "exclude": ["laravel-boost/browser-logs", "laravel-boost/get-absolute-url", "laravel-boost/search-docs"],
+                "effect": "deny"
+            },
+            {
                 "capability": "fs_write",
                 "match": ["**"],
                 "exclude": ["resources/views/**", "resources/css/**", "resources/js/**"],

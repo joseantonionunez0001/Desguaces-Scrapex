@@ -14,6 +14,12 @@
     "permissions": {
         "rules": [
             {
+                "capability": "mcp",
+                "match": ["laravel-boost/*"],
+                "exclude": ["laravel-boost/database-schema", "laravel-boost/search-docs", "laravel-boost/last-error", "laravel-boost/read-log-entries"],
+                "effect": "deny"
+            },
+            {
                 "capability": "fs_write",
                 "match": ["**"],
                 "effect": "deny"
