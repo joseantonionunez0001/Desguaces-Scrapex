@@ -10,7 +10,6 @@ use App\Rules\ExisteEnMiSede;
 use App\Services\InventarioPiezas;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -44,7 +43,13 @@ class MovimientoApiController extends Controller
     /**
      * POST /api/movimientos
      * Body: id_pieza, accion (entrada|compra|venta|baja|traslado), cantidad, origen (id de etiqueta o
-     *       "pendiente"), destino (id de etiqueta), motivo (bajas), retirar_ficha, clave_envio (opcional).
+     *       "pendiente"), destino (id de etiqueta), motivo (bajas), retirar_ficha y clave_envio.
+     *
+     * clave_envio es obligatoria: un UUID que el cliente genera para cada operación y repite en sus
+     * reintentos. Un reenvío responde 201 con lo registrado la primera vez, sin registrarlo de nuevo, solo
+     * si la clave es de un movimiento del mismo usuario, sobre la misma pieza y con la misma acción, y la
+     * pieza es de su sede actual y no está archivada (ExisteEnMiSede en id_pieza). Una clave ya usada en
+     * otra operación responde 422.
      */
     public function store(Request $request, InventarioPiezas $inventario): JsonResponse
     {
@@ -56,7 +61,7 @@ class MovimientoApiController extends Controller
             'destino' => ['nullable', 'integer', new ExisteEnMiSede(Etiqueta::class)],
             'motivo' => ['nullable', 'string', 'max:500'],
             'retirar_ficha' => ['nullable', 'boolean'],
-            'clave_envio' => ['nullable', 'uuid'],
+            'clave_envio' => ['required', 'string', 'uuid'],
         ]);
 
         $retirarFicha = (bool) ($datos['retirar_ficha'] ?? false);
@@ -78,7 +83,7 @@ class MovimientoApiController extends Controller
                 'retirar_ficha' => $retirarFicha,
             ],
             $request->user(),
-            $datos['clave_envio'] ?? (string) Str::uuid(),
+            $datos['clave_envio'],
         );
 
         return response()->json([

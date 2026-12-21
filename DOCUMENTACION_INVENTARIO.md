@@ -99,8 +99,28 @@ Después de migrar, el equipo coloca el stock pendiente con **Mover pieza**, des
 
 ## API
 
-- `POST /api/piezas`: `nombre`, `precio`, `estado`, `stock_minimo`, `id_tipo_pieza`, `id_modelo_vehiculo` (opcional), `cantidad`, `id_etiqueta` y `clave_envio` (opcional). Registra la Entrada inicial.
+- `POST /api/piezas`: `nombre`, `precio`, `estado`, `stock_minimo`, `id_tipo_pieza`, `id_modelo_vehiculo` (opcional), `cantidad`, `id_etiqueta` y `clave_envio` (obligatoria, UUID). Registra la Entrada inicial.
 - `PUT /api/piezas/{id}`: solo datos descriptivos. Enviar `stock` da 422.
 - `DELETE /api/piezas/{id}` con `{"motivo": "..."}`: retira la ficha completa.
-- `POST /api/movimientos`: `id_pieza`, `accion`, `cantidad`, `origen` (id o `pendiente`), `destino`, `motivo`, `retirar_ficha` y `clave_envio`.
+- `POST /api/movimientos`: `id_pieza`, `accion`, `cantidad`, `origen` (id o `pendiente`), `destino`, `motivo`, `retirar_ficha` y `clave_envio` (obligatoria, UUID).
 - `PUT` y `DELETE /api/movimientos/{id}`: responden 405.
+
+`clave_envio` en la API:
+- El cliente genera un UUID para cada operación y lo repite tal cual en los reintentos. Sin clave, o con una que no es un UUID, la respuesta es 422.
+- Un reenvío que cumple las condiciones siguientes responde 201 con lo registrado la primera vez y no registra nada nuevo. El resto del cuerpo se valida igual, pero no se compara con el del primer envío.
+- Una clave ya usada en otra operación responde 422 con el error en `clave_envio`, sin datos de esa operación.
+
+Reenvío del alta (`POST /api/piezas`). Se acepta solo si se cumplen todas estas condiciones:
+- El movimiento guardado con esa clave es una entrada del mismo usuario.
+- Es el primer movimiento de su pieza.
+- La pieza la registró ese usuario (`piezas.id_usuario`).
+- La categoría del movimiento es de la sede que el usuario tiene ahora. Si la plataforma lo ha cambiado de sede, la clave de un alta hecha en la sede anterior responde 422.
+
+Reenvío de un movimiento (`POST /api/movimientos`). Se acepta solo si se cumplen todas estas condiciones:
+- El movimiento guardado con esa clave es del mismo usuario, sobre la misma pieza y con la misma acción.
+- La pieza es de la sede actual del usuario y no está archivada. Lo valida `ExisteEnMiSede` en `id_pieza` antes de comprobar la clave. Si no se cumple, el 422 lleva el error en `id_pieza`.
+
+### Limitaciones conocidas
+
+- **(a) Primera entrada de una pieza sin movimientos**: si la primera entrada de una pieza sin movimientos la registra el mismo usuario que registró la pieza, un alta posterior con esa clave responde 201 con esa pieza y no crea la nueva. Se acepta porque solo pasa con las piezas anteriores a las migraciones de inventario y no da datos de otro usuario ni de otra sede; cerrarlo requiere marcar la Entrada inicial de cada alta, y eso necesita una migración nueva.
+- **(b) Clave de un alta reutilizada en una entrada**: si un usuario reutiliza la clave de su alta en `POST /api/movimientos`, con `accion=entrada` y la misma pieza, recibe 201 con la Entrada inicial y no se registra la entrada nueva. Se acepta porque solo devuelve un movimiento suyo de una pieza de su sede, y cerrarlo requiere la misma marca que (a): sin ella, el reenvío legítimo de la primera entrada del caso (a) respondería 422 y, si el cliente la repitiera con otra clave, la entrada quedaría duplicada.

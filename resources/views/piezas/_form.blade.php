@@ -13,8 +13,11 @@
         @method($method)
     @endif
     @if ($esAlta)
-        {{-- Clave única del envío: un doble clic o un reenvío no duplica la pieza ni su entrada. --}}
-        <input type="hidden" name="clave_envio" value="{{ old('clave_envio', $claveEnvio) }}">
+        {{--
+            Clave única del envío: un doble clic o un reenvío no duplica la pieza ni su entrada.
+            Si el servidor rechaza la clave, se usa la nueva de este formulario; con errores en otros campos se conserva la anterior.
+        --}}
+        <input type="hidden" name="clave_envio" value="{{ $errors->has('clave_envio') ? $claveEnvio : old('clave_envio', $claveEnvio) }}">
     @endif
 
     <div class="grid gap-4 sm:grid-cols-2">
@@ -56,6 +59,13 @@
             Tu desguace todavía no tiene huecos en el almacén interior. Crea al menos una etiqueta en
             Almacén interior para poder registrar la ubicación inicial.
         </x-ui.alert>
+    @endif
+
+    {{-- La clave de envío va en un campo oculto: su error se muestra junto a las acciones. --}}
+    @if ($esAlta)
+        @error('clave_envio')
+            <x-ui.alert type="error" class="mt-4">{{ $message }}</x-ui.alert>
+        @enderror
     @endif
 
     <x-form.actions :submit="$submit" :cancel="$cancel" />

@@ -75,6 +75,19 @@ button[data-submitting]::before {
 }
 
 /*
+ * Banner de cookies (components/cookies/banner.blade.php). Es fijo, así que mientras se muestra
+ * se reserva su altura al final de la página y al desplazar el foco, para que no tape el elemento
+ * enfocado (WCAG 2.4.11). 14rem cubre el banner incluso a 320 px de ancho.
+ */
+html:has([data-banner-cookies]) {
+    scroll-padding-bottom: 14rem;
+}
+
+body:has([data-banner-cookies]) {
+    padding-bottom: 14rem;
+}
+
+/*
  * Tema oscuro: se activa con la clase "dark" en <html> (la gestiona resources/js/app.js).
  * Invierte la escala slate, que usan todas las vistas, y cambia solo los blancos y los
  * tonos claros de aviso. Los azules de cabecera y botones se mantienen.
@@ -159,4 +172,26 @@ button[data-submitting]::before {
 .dark .text-slate-500,
 .dark .text-slate-600 {
     color: #cbd5e1;
+}
+
+/*
+ * Foco y bordes en tema oscuro: los azules oscuros y los grises invertidos quedan por debajo
+ * de 3:1 sobre las superficies oscuras (#1e293b y #0f172a). Los campos con error mantienen el rojo.
+ */
+.dark .focus-visible\:outline-blue-600:focus-visible,
+.dark .focus-visible\:outline-blue-900:focus-visible {
+    outline-color: #93c5fd;
+}
+
+.dark .erp-input:not(.erp-input-error) {
+    border-color: #64748b;
+}
+
+.dark .erp-input:not(.erp-input-error):focus {
+    border-color: #60a5fa;
+    --tw-ring-color: rgb(96 165 250 / 0.4);
+}
+
+.dark [data-banner-cookies] {
+    border-color: #64748b;
 }

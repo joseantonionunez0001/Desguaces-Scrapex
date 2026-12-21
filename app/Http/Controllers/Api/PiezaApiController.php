@@ -50,7 +50,12 @@ class PiezaApiController extends Controller
     /**
      * POST /api/piezas
      * Body: nombre, precio, estado, stock_minimo, id_tipo_pieza, id_modelo_vehiculo (opcional),
-     *       cantidad (unidades recibidas), id_etiqueta (hueco), clave_envio (opcional, evita duplicados).
+     *       cantidad (unidades recibidas), id_etiqueta (hueco) y clave_envio.
+     *
+     * clave_envio es obligatoria: un UUID que el cliente genera para cada alta y repite en sus
+     * reintentos. Un reenvío responde 201 con la pieza ya registrada, sin duplicarla, solo si la clave es
+     * de la Entrada inicial de un alta del mismo usuario en su sede actual (el primer movimiento de una
+     * pieza que registró él). Una clave ya usada en otra operación responde 422.
      */
     public function store(Request $request, InventarioPiezas $inventario): JsonResponse
     {
@@ -58,7 +63,7 @@ class PiezaApiController extends Controller
             ...$this->reglasDescriptivas(),
             'cantidad' => ['required', 'integer', 'min:1', 'max:1000000'],
             'id_etiqueta' => ['required', 'integer', new ExisteEnMiSede(Etiqueta::class)],
-            'clave_envio' => ['nullable', 'uuid'],
+            'clave_envio' => ['required', 'string', 'uuid'],
             'stock' => ['prohibited'],
             'id_usuario' => ['prohibited'],
         ]);
@@ -68,7 +73,7 @@ class PiezaApiController extends Controller
             (int) $datos['cantidad'],
             (int) $datos['id_etiqueta'],
             $request->user(),
-            $datos['clave_envio'] ?? (string) Str::uuid(),
+            $datos['clave_envio'],
         );
 
         return response()->json([

@@ -9,7 +9,13 @@
         :breadcrumbs="[['label' => 'Inicio', 'url' => route('dashboard')], ['label' => 'Movimientos', 'url' => route('movimientos.index')], ['label' => 'Registrar']]" />
 
     @if ($errors->any())
-        <x-ui.alert type="error" class="mb-4">Revisa los campos marcados: hay datos que no son válidos.</x-ui.alert>
+        <x-ui.alert type="error" class="mb-4">
+            Revisa los campos marcados: hay datos que no son válidos.
+            {{-- La clave de envío va en un campo oculto: su error no tiene campo visible junto al que mostrarse. --}}
+            @error('clave_envio')
+                <p class="mt-1 font-medium">{{ $message }}</p>
+            @enderror
+        </x-ui.alert>
     @endif
 
     <x-ui.card class="max-w-3xl">
@@ -31,8 +37,11 @@
             {{-- Paso 2: la acción y sus campos. Los bloques data-acciones se muestran según la acción elegida. --}}
             <form method="POST" action="{{ route('movimientos.store', $pieza) }}" novalidate>
                 @csrf
-                {{-- Clave única del envío: un doble clic o un reenvío no duplica el movimiento. --}}
-                <input type="hidden" name="clave_envio" value="{{ old('clave_envio', $claveEnvio) }}">
+                {{--
+                    Clave única del envío: un doble clic o un reenvío no duplica el movimiento.
+                    Si el servidor rechaza la clave, se usa la nueva de este formulario; con errores en otros campos se conserva la anterior.
+                --}}
+                <input type="hidden" name="clave_envio" value="{{ $errors->has('clave_envio') ? $claveEnvio : old('clave_envio', $claveEnvio) }}">
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-form.select name="accion" label="Acción" :required="true" :options="$acciones" :value="$accion" placeholder="Selecciona una acción"

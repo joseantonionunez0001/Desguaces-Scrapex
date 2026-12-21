@@ -9,6 +9,7 @@ use App\Models\Movimiento;
 use App\Models\Pieza;
 use App\Models\RegistroSistema;
 use App\Models\User;
+use App\Support\Acceso;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -21,8 +22,9 @@ use Illuminate\Validation\ValidationException;
  * de la pieza (piezas.stock), bloqueando las filas afectadas para que dos operaciones simultáneas no
  * descuenten las mismas unidades.
  *
- * Cada envío lleva una clave única (clave_envio): si llega dos veces (doble clic, reenvío del formulario),
- * la segunda no hace nada y devuelve lo que se registró la primera vez.
+ * Cada envío lleva una clave única (clave_envio): si llega dos veces (doble clic, reenvío del formulario,
+ * reintento de la API), la segunda no hace nada y devuelve lo que se registró la primera vez. Solo si es la
+ * misma operación del mismo usuario: una clave ya usada en otra operación se rechaza.
  *
  * Los huecos se identifican por la etiqueta del almacén interior. Sin etiqueta (null) es el stock
  * «Pendiente de ubicar»: puede ser origen de una venta, una baja o un traslado, pero nunca destino.
@@ -32,13 +34,17 @@ class InventarioPiezas
     /**
      * Da de alta una pieza y registra su Entrada inicial en el hueco indicado.
      *
+     * Un reenvío con la misma clave devuelve la pieza ya registrada solo si la clave es de la Entrada inicial
+     * de un alta del mismo usuario en su sede actual (ver reenvioDeLaMismaOperacion).
+     *
      * @param  array<string, mixed>  $datos  Campos de la pieza (nombre, precio, estado, stock_minimo, id_tipo_pieza, id_modelo_vehiculo).
      *
      * @throws ValidationException
+     * @throws UniqueConstraintViolationException Si la violación de unicidad no viene de la clave de envío.
      */
     public function darDeAlta(array $datos, int $cantidad, int $idEtiqueta, User $usuario, string $clave): Pieza
     {
-        if ($repetido = $this->movimientoYaRegistrado($clave)) {
+        if ($repetido = $this->reenvioDeLaMismaOperacion($clave, $usuario, Movimiento::ENTRADA)) {
             return Pieza::query()->withoutGlobalScopes()->findOrFail($repetido->id_pieza);
         }
 
@@ -56,20 +62,31 @@ class InventarioPiezas
 
                 return $pieza;
             });
-        } catch (UniqueConstraintViolationException) {
-            // Otro envío con la misma clave se ha registrado a la vez: se devuelve ese.
-            return Pieza::query()->withoutGlobalScopes()->findOrFail($this->movimientoYaRegistrado($clave)->id_pieza);
+        } catch (UniqueConstraintViolationException $error) {
+            // Otro envío con la misma clave se ha registrado a la vez: se devuelve ese. Si la clave no está
+            // registrada, la violación viene de otro índice y se propaga.
+            $repetido = $this->reenvioDeLaMismaOperacion($clave, $usuario, Movimiento::ENTRADA);
+
+            if ($repetido === null) {
+                throw $error;
+            }
+
+            return Pieza::query()->withoutGlobalScopes()->findOrFail($repetido->id_pieza);
         }
     }
 
     /**
      * Registra una acción de inventario sobre una pieza existente.
      *
+     * Un reenvío con la misma clave, del mismo usuario, sobre la misma pieza y con la misma acción devuelve
+     * los movimientos registrados la primera vez.
+     *
      * @param  array{cantidad?: int|null, origen?: int|null, destino?: int|null, motivo?: string|null, retirar_ficha?: bool}  $datos
      *                                                                                                                                origen/destino: id de etiqueta, o null para «Pendiente de ubicar».
      * @return Collection<int, Movimiento> Movimientos registrados (una baja de la ficha completa registra uno por hueco).
      *
      * @throws ValidationException
+     * @throws UniqueConstraintViolationException Si la violación de unicidad no viene de la clave de envío.
      */
     public function registrar(Pieza $pieza, string $accion, array $datos, User $usuario, string $clave): Collection
     {
@@ -77,8 +94,8 @@ class InventarioPiezas
             throw ValidationException::withMessages(['accion' => 'La acción elegida no es válida.']);
         }
 
-        if ($this->movimientoYaRegistrado($clave)) {
-            return Movimiento::query()->withoutGlobalScopes()->where(fn ($q) => $q->where('clave_envio', $clave)->orWhere('clave_envio', 'like', $clave.'-%'))->orderBy('id_movimiento')->get();
+        if ($this->reenvioDeLaMismaOperacion($clave, $usuario, $accion, $pieza)) {
+            return $this->movimientosDeLaClave($clave);
         }
 
         try {
@@ -109,8 +126,14 @@ class InventarioPiezas
 
                 return new Collection([$movimiento]);
             });
-        } catch (UniqueConstraintViolationException) {
-            return Movimiento::query()->withoutGlobalScopes()->where(fn ($q) => $q->where('clave_envio', $clave)->orWhere('clave_envio', 'like', $clave.'-%'))->orderBy('id_movimiento')->get();
+        } catch (UniqueConstraintViolationException $error) {
+            // Otro envío con la misma clave se ha registrado a la vez: se devuelve ese. Si la clave no está
+            // registrada, la violación viene de otro índice y se propaga.
+            if (! $this->reenvioDeLaMismaOperacion($clave, $usuario, $accion, $pieza)) {
+                throw $error;
+            }
+
+            return $this->movimientosDeLaClave($clave);
         }
     }
 
@@ -319,6 +342,81 @@ class InventarioPiezas
         }
 
         return $motivo;
+    }
+
+    /**
+     * Movimiento registrado antes con la clave, si el envío repite esa misma operación.
+     *
+     * Devuelve null si la clave no se ha usado. Es un reenvío válido solo si el movimiento guardado es del
+     * mismo usuario y con la misma acción y, además:
+     * - con pieza (movimiento sobre una pieza existente), es sobre esa misma pieza;
+     * - sin pieza (alta, la pieza todavía no existe), es la Entrada inicial de un alta del usuario en su sede
+     *   actual (esLaEntradaInicialDeSuAlta).
+     * Si la clave se usó en otra operación, se rechaza con un mensaje que no da datos de ella.
+     *
+     * La comprobación previa y los dos catch de unicidad pasan por aquí, para que un reenvío no devuelva
+     * nunca lo registrado por otro usuario, en otra pieza, con otra acción o en otra sede.
+     *
+     * @throws ValidationException
+     */
+    private function reenvioDeLaMismaOperacion(string $clave, User $usuario, string $accion, ?Pieza $pieza = null): ?Movimiento
+    {
+        $registrado = $this->movimientoYaRegistrado($clave);
+
+        if ($registrado === null) {
+            return null;
+        }
+
+        $esLaMismaOperacion = (int) $registrado->id_usuario === (int) $usuario->getKey()
+            && $registrado->tipo_movimiento === $accion
+            && ($pieza !== null
+                ? (int) $registrado->id_pieza === (int) $pieza->getKey()
+                : $this->esLaEntradaInicialDeSuAlta($registrado, $usuario));
+
+        if (! $esLaMismaOperacion) {
+            throw ValidationException::withMessages([
+                'clave_envio' => 'Esta clave de envío ya se usó en otra operación. Vuelve a abrir el formulario o genera una clave nueva.',
+            ]);
+        }
+
+        return $registrado;
+    }
+
+    /**
+     * true si el movimiento es la Entrada inicial de un alta que el usuario hizo en la sede que tiene ahora:
+     * es el primer movimiento de su pieza, la pieza la registró ese usuario (piezas.id_usuario) y la
+     * categoría del movimiento es de su sede actual (Acceso::desguaceId).
+     *
+     * Así no se toma por un reenvío del alta una Entrada registrada después sobre una pieza ya existente, ni
+     * un alta hecha en otra sede antes de que la plataforma cambiara al usuario de sede. Las consultas no
+     * llevan el alcance global para poder decidir también sobre piezas y categorías archivadas.
+     */
+    private function esLaEntradaInicialDeSuAlta(Movimiento $registrado, User $usuario): bool
+    {
+        $idDesguace = Acceso::desguaceId($usuario);
+
+        return $idDesguace !== null
+            && Categoria::query()->withoutGlobalScopes()->delDesguace($idDesguace)->whereKey($registrado->id_categoria)->exists()
+            && Pieza::query()->withoutGlobalScopes()->whereKey($registrado->id_pieza)->where('id_usuario', $usuario->getKey())->exists()
+            && Movimiento::query()->withoutGlobalScopes()
+                ->where('id_pieza', $registrado->id_pieza)
+                ->where('id_movimiento', '<', $registrado->getKey())
+                ->doesntExist();
+    }
+
+    /**
+     * Movimientos registrados con la clave: el suyo y, en una retirada de ficha con varios huecos, los
+     * siguientes (clave-2, clave-3...).
+     *
+     * @return Collection<int, Movimiento>
+     */
+    private function movimientosDeLaClave(string $clave): Collection
+    {
+        return Movimiento::query()
+            ->withoutGlobalScopes()
+            ->where(fn ($consulta) => $consulta->where('clave_envio', $clave)->orWhere('clave_envio', 'like', $clave.'-%'))
+            ->orderBy('id_movimiento')
+            ->get();
     }
 
     private function movimientoYaRegistrado(string $clave): ?Movimiento

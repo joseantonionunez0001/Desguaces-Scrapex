@@ -12,6 +12,7 @@ use Database\Seeders\RoleSeeder;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -87,20 +88,27 @@ class UsuarioController extends Controller
 
     /**
      * POST /admin/usuarios
+     *
+     * La cuenta y su rol se guardan en una sola transacción: si falla la asignación del rol, no queda
+     * una cuenta a medias.
      */
     public function store(GuardarUsuarioRequest $request): RedirectResponse
     {
         $datos = $request->validated();
 
-        $usuario = new User;
-        $usuario->name = $datos['name'];
-        $usuario->email = $datos['email'];
-        // El cast "hashed" del modelo cifra la contraseña.
-        $usuario->password = $datos['password'];
-        // Sede asignada en el servidor: la del administrador autenticado.
-        $usuario->id_desguace = Acceso::desguaceId($request->user());
-        $usuario->save();
-        $usuario->syncRoles([$datos['rol']]);
+        $usuario = DB::transaction(function () use ($request, $datos): User {
+            $usuario = new User;
+            $usuario->name = $datos['name'];
+            $usuario->email = $datos['email'];
+            // El cast "hashed" del modelo cifra la contraseña.
+            $usuario->password = $datos['password'];
+            // Sede asignada en el servidor: la del administrador autenticado.
+            $usuario->id_desguace = Acceso::desguaceId($request->user());
+            $usuario->save();
+            $usuario->syncRoles([$datos['rol']]);
+
+            return $usuario;
+        });
 
         return redirect()
             ->route('admin.usuarios.show', $usuario)
@@ -151,6 +159,9 @@ class UsuarioController extends Controller
 
     /**
      * PUT /admin/usuarios/{user}
+     *
+     * Datos, rol y revocación de accesos se guardan en una sola transacción: si algo falla, la cuenta
+     * queda como estaba. La autorización (Form Request y gestionable()) se comprueba antes de escribir.
      */
     public function update(GuardarUsuarioRequest $request, User $user, AdministracionDesguaces $administracion): RedirectResponse
     {
@@ -159,18 +170,20 @@ class UsuarioController extends Controller
 
         $cambiaContrasena = filled($datos['password'] ?? null);
 
-        $user->name = $datos['name'];
-        $user->email = $datos['email'];
-        if ($cambiaContrasena) {
-            $user->password = $datos['password'];
-        }
-        $user->save();
-        $user->syncRoles([$datos['rol']]);
+        DB::transaction(function () use ($user, $datos, $cambiaContrasena, $administracion): void {
+            $user->name = $datos['name'];
+            $user->email = $datos['email'];
+            if ($cambiaContrasena) {
+                $user->password = $datos['password'];
+            }
+            $user->save();
+            $user->syncRoles([$datos['rol']]);
 
-        // Una contraseña nueva corta los accesos anteriores (sesiones y tokens de API).
-        if ($cambiaContrasena) {
-            $administracion->revocarAccesos($user);
-        }
+            // Una contraseña nueva corta los accesos anteriores (sesiones y tokens de API).
+            if ($cambiaContrasena) {
+                $administracion->revocarAccesos($user);
+            }
+        });
 
         return redirect()
             ->route('admin.usuarios.show', $user)

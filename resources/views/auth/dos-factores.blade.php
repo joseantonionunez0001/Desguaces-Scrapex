@@ -16,7 +16,9 @@
                         <li>Pon como nombre <strong>Desguaces Scrapex</strong> y como clave la siguiente, con el tipo <strong>Basado en tiempo</strong>:</li>
                     </ol>
 
-                    <p class="mt-3 break-all rounded-lg bg-slate-100 px-4 py-3 text-center font-mono text-lg tracking-widest text-blue-950" aria-label="Clave de configuración">
+                    {{-- Texto para lectores de pantalla fuera del párrafo de la clave: así al copiarla solo se copia la clave. --}}
+                    <p class="sr-only">Clave de configuración</p>
+                    <p class="mt-3 break-all rounded-lg bg-slate-100 px-4 py-3 text-center font-mono text-lg tracking-widest text-blue-950">
                         {{ $claveAgrupada }}
                     </p>
 
@@ -31,7 +33,7 @@
                 <form method="POST" action="{{ route('dos-factores.store') }}" class="mt-6 space-y-4" novalidate>
                     @csrf
 
-                    <x-form.input name="codigo" type="text" label="Código de 6 dígitos" required autofocus autocomplete="one-time-code" />
+                    <x-form.input name="codigo" type="text" label="Código de 6 dígitos" required autofocus autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" />
 
                     <x-ui.button type="submit" class="w-full" icon="lock">{{ $configurando ? 'Confirmar y entrar' : 'Verificar' }}</x-ui.button>
                 </form>

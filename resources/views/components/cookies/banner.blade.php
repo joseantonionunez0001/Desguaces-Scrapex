@@ -1,7 +1,8 @@
 @php($estado = \App\Support\ConsentimientoCookies::estado(request()))
 
 @if ($estado === null)
-    <section class="fixed bottom-4 right-4 z-50 w-[calc(100%-2rem)] max-w-sm rounded-xl border border-slate-200 bg-white p-4 shadow-lg" aria-labelledby="titulo-cookies">
+    {{-- data-banner-cookies: app.css reserva su altura mientras se muestra para que no tape el elemento con el foco. --}}
+    <section data-banner-cookies class="fixed bottom-4 right-4 z-50 w-[calc(100%-2rem)] max-w-sm rounded-xl border border-slate-200 bg-white p-4 shadow-lg" aria-labelledby="titulo-cookies">
         <h2 id="titulo-cookies" class="font-semibold text-blue-950">Usamos cookies</h2>
         <p class="mt-1 text-sm text-slate-700">
             Usamos cookies técnicas para el inicio de sesión y la seguridad. Si lo aceptas, también podemos usar cookies no esenciales para mejorar el servicio.
