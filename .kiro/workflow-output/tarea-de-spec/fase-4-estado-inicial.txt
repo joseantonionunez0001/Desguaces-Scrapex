@@ -1,0 +1,60 @@
+﻿Fecha: 2026-12-21 00:35:00
+Rama: Jose-Antonio  HEAD: 4941e91
+--- git status
+## Jose-Antonio...origin/Jose-Antonio [ahead 11]
+ M .kiro/agents/backend.json
+ M .kiro/agents/frontend.json
+ M .kiro/agents/qa.json
+ M .kiro/agents/seguridad-auditoria.json
+ M DOCUMENTACION_INVENTARIO.md
+ M app/Http/Controllers/Api/MovimientoApiController.php
+ M app/Http/Controllers/Api/PiezaApiController.php
+ M app/Http/Controllers/Web/UsuarioController.php
+ M app/Services/InventarioPiezas.php
+ M resources/css/app.css
+ M resources/views/auth/dos-factores.blade.php
+ M resources/views/components/cookies/banner.blade.php
+ M resources/views/components/tema/selector.blade.php
+ M tests/Feature/Api/AccesoPorDesguaceTest.php
+ M tests/Feature/Api/AutorizacionApiTest.php
+ M tests/Feature/Auth/SpatieSeedersTest.php
+ M tests/Feature/Web/UsuariosAdminWebTest.php
+?? .kiro/powers/scrapex-base-de-datos/skills/copiar-sqlite-a-mysql/scripts/copiar-sqlite-a-mysql.php
+?? .kiro/workflow-output/tarea-de-spec/fase-1-criterios-seguridad.md
+?? .kiro/workflow-output/tarea-de-spec/fase-1-informe-agente-seguridad.md
+?? .kiro/workflow-output/tarea-de-spec/fase-2-informe-agente-backend.md
+?? .kiro/workflow-output/tarea-de-spec/fase-3-desguacetfg-antes.txt
+?? .kiro/workflow-output/tarea-de-spec/fase-3-desguacetfg-despues.txt
+?? .kiro/workflow-output/tarea-de-spec/fase-3-estado-final.txt
+?? .kiro/workflow-output/tarea-de-spec/fase-3-estado-inicial.txt
+?? .kiro/workflow-output/tarea-de-spec/fase-3-informe-agente-qa.md
+?? .kiro/workflow-output/tarea-de-spec/fase-3-informe.md
+?? .kiro/workflow-output/tarea-de-spec/fase-3-pruebas-verificacion.txt
+?? .kiro/workflow-output/tarea-de-spec/fase-3-testdox.txt
+?? .kiro/workflow-output/tarea-de-spec/frontend-informe-agente-frontend.md
+?? database/migrations/2026_12_20_221417_add_restriccion_cantidad_no_negativa_to_movimientos_table.php
+?? tests/Feature/Api/MovimientoApiTest.php
+--- SHA-256 de todos los archivos modificados o nuevos (excepto evidencias)
+63B106EEDD0F9813  .kiro/agents/backend.json
+C0E393EE76E9ECA4  .kiro/agents/frontend.json
+0894B4617F7C4E1F  .kiro/agents/qa.json
+49B3C4005F860205  .kiro/agents/seguridad-auditoria.json
+C3977B1EC19AC1CF  DOCUMENTACION_INVENTARIO.md
+7E816F1F67711C66  app/Http/Controllers/Api/MovimientoApiController.php
+F483FC11DA0A2705  app/Http/Controllers/Api/PiezaApiController.php
+05CEA39A88AD4DBF  app/Http/Controllers/Web/UsuarioController.php
+C898007713E58E98  app/Services/InventarioPiezas.php
+30C241B6027BC38B  resources/css/app.css
+9209B3431DAD3A8C  resources/views/auth/dos-factores.blade.php
+B058D752B5A510D8  resources/views/components/cookies/banner.blade.php
+25C8DA7070700275  resources/views/components/tema/selector.blade.php
+3418F0209A2A4C5F  tests/Feature/Api/AccesoPorDesguaceTest.php
+3E0228E407C6FD16  tests/Feature/Api/AutorizacionApiTest.php
+BA77684DC900C232  tests/Feature/Auth/SpatieSeedersTest.php
+0D2A12BF15723FD4  tests/Feature/Web/UsuariosAdminWebTest.php
+567B56DD9A0A14B9  .kiro/powers/scrapex-base-de-datos/skills/copiar-sqlite-a-mysql/scripts/copiar-sqlite-a-mysql.php
+F59A66BAC7C8A32E  database/migrations/2026_12_20_221417_add_restriccion_cantidad_no_negativa_to_movimientos_table.php
+46B52C29E1387B3F  tests/Feature/Api/MovimientoApiTest.php
+6E56DE65C37E335D  .kiro/specs/aislamiento-desguace/tasks.md
+BB0428E6132813F9  .kiro/specs/movimientos-existencias/tasks.md
+4D5DA21AFDF5539D  .kiro/specs/roles-permisos/tasks.md

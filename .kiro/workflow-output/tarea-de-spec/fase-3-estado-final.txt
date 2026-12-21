@@ -1,0 +1,46 @@
+﻿Fecha: 2026-12-21 00:17:16
+Rama: Jose-Antonio  HEAD: 4941e91
+--- git status tras la fase 3
+## Jose-Antonio...origin/Jose-Antonio [ahead 11]
+ M .kiro/agents/backend.json
+ M .kiro/agents/frontend.json
+ M .kiro/agents/qa.json
+ M .kiro/agents/seguridad-auditoria.json
+ M DOCUMENTACION_INVENTARIO.md
+ M app/Http/Controllers/Api/MovimientoApiController.php
+ M app/Http/Controllers/Api/PiezaApiController.php
+ M app/Http/Controllers/Web/UsuarioController.php
+ M app/Services/InventarioPiezas.php
+ M resources/css/app.css
+ M resources/views/auth/dos-factores.blade.php
+ M resources/views/components/cookies/banner.blade.php
+ M resources/views/components/tema/selector.blade.php
+ M tests/Feature/Api/AccesoPorDesguaceTest.php
+ M tests/Feature/Api/AutorizacionApiTest.php
+ M tests/Feature/Auth/SpatieSeedersTest.php
+ M tests/Feature/Web/UsuariosAdminWebTest.php
+?? .kiro/powers/
+?? .kiro/workflow-output/
+?? database/migrations/2026_12_20_221417_add_restriccion_cantidad_no_negativa_to_movimientos_table.php
+?? tests/Feature/Api/MovimientoApiTest.php
+--- archivos fuera de tests/ cuyo SHA-256 cambió respecto al estado inicial (vacío = ninguno)
+--- cambios en tests/
+ tests/Feature/Api/AccesoPorDesguaceTest.php | 14 +++++++++++---
+ tests/Feature/Api/AutorizacionApiTest.php   |  2 ++
+ tests/Feature/Auth/SpatieSeedersTest.php    | 25 +++++++++++++++++++++++++
+ tests/Feature/Web/UsuariosAdminWebTest.php  | 26 ++++++++++++++++----------
+ 4 files changed, 54 insertions(+), 13 deletions(-)
+tests/Feature/Api/MovimientoApiTest.php
+--- markTestSkipped / markTestIncomplete en archivos tocados (vacío = ninguno)
+--- líneas eliminadas en pruebas existentes (aserciones quitadas o cambiadas)
+-            'destino' => $this->invA['etiqueta']->id_etiqueta,
+-            'movimientos' => [['id_pieza' => $b['pieza']->id_pieza, 'accion' => 'venta', 'cantidad' => 1, 'origen' => 'pendiente'], 'id_pieza'],
+-            'origen' => 'pendiente', 'destino' => $b['etiqueta']->id_etiqueta,
+-        $sinSede = $this->usuarioSinSede(RoleSeeder::GERENTE);
+-        $this->actingAs($sinSede)->get(route('dashboard'))
+-            ->assertOk()
+-            ->assertSee('Contacta con administraci├│n')
+-            ->assertDontSee(route('vehiculos.index'));
+-        $this->actingAs($sinSede)->get(route('vehiculos.index'))
+-            ->assertForbidden()
+-            ->assertSee('Contacta con administraci├│n');

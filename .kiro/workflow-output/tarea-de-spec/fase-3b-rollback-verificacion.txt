@@ -1,0 +1,46 @@
+﻿Verificación independiente del orquestador de las pruebas de rollback (tarea 4 de roles-permisos). Base de pruebas: SQLite en memoria (phpunit.xml).
+
+[2026-12-21 00:59:21] php artisan test --compact tests/Feature/Web/UsuariosAdminWebTest.php
+{"tool":"phpunit","result":"passed","tests":33,"passed":33,"assertions":226,"duration_ms":5877}
+
+[2026-12-21 00:59:28] php vendor/bin/phpunit --testdox --filter test_un_fallo_al_asignar_el_rol_deshace_el_alta_de_la_cuenta tests/Feature/Web/UsuariosAdminWebTest.php
+PHPUnit 12.5.43 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.11
+Configuration: phpunit.xml
+
+Time: 00:01.008, Memory: 66.00 MB
+
+Usuarios Admin Web (Tests\Feature\Web\UsuariosAdminWeb)
+ ✔ Un fallo al asignar el rol deshace el alta de la cuenta
+
+OK (1 test, 7 assertions)
+{"tool":"phpunit","result":"passed","tests":1,"passed":1,"assertions":7,"duration_ms":1008}
+
+[2026-12-21 00:59:29] php vendor/bin/phpunit --testdox --filter test_un_fallo_al_asignar_el_rol_deshace_la_edicion_de_la_cuenta tests/Feature/Web/UsuariosAdminWebTest.php
+PHPUnit 12.5.43 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.11
+Configuration: phpunit.xml
+
+Time: 00:01.010, Memory: 66.00 MB
+
+Usuarios Admin Web (Tests\Feature\Web\UsuariosAdminWeb)
+ ✔ Un fallo al asignar el rol deshace la edicion de la cuenta
+
+OK (1 test, 7 assertions)
+{"tool":"phpunit","result":"passed","tests":1,"passed":1,"assertions":7,"duration_ms":1010}
+
+[2026-12-21 00:59:31] php vendor/bin/phpunit --testdox --filter test_un_fallo_al_revocar_los_accesos_deshace_la_edicion_y_restaura_token_y_sesion tests/Feature/Web/UsuariosAdminWebTest.php
+PHPUnit 12.5.43 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.11
+Configuration: phpunit.xml
+
+Time: 00:01.070, Memory: 66.00 MB
+
+Usuarios Admin Web (Tests\Feature\Web\UsuariosAdminWeb)
+ ✔ Un fallo al revocar los accesos deshace la edicion y restaura token y sesion
+
+OK (1 test, 12 assertions)
+{"tool":"phpunit","result":"passed","tests":1,"passed":1,"assertions":12,"duration_ms":1069}

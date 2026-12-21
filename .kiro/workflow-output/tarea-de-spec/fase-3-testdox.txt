@@ -1,0 +1,90 @@
+﻿[2026-12-21 00:21:13] php vendor/bin/phpunit --testdox tests/Feature/Api/MovimientoApiTest.php
+PHPUnit 12.5.43 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.11
+Configuration: phpunit.xml
+
+Time: 00:03.682, Memory: 66.00 MB
+
+Movimiento Api (Tests\Feature\Api\MovimientoApi)
+ ✔ Una compra valida responde 201 y guarda movimiento saldos existencias y auditoria
+ ✔ Crear un movimiento sin una clave de envio uuid responde 422 sin registrar nada
+ ✔ Dar de alta una pieza sin una clave de envio uuid responde 422 sin registrar nada
+ ✔ Reenviar un movimiento con la misma clave responde 201 con el ya registrado sin duplicarlo
+ ✔ Reenviar un alta con la misma clave responde 201 con la pieza ya registrada sin duplicarla
+ ✔ Un reenvio intercalado del mismo usuario responde 201 con el movimiento del ganador
+ ✔ Un envio intercalado de otro usuario con la misma clave responde 422 sin registrar nada
+ ✔ Un alta reenviada de forma intercalada responde 201 con la pieza del ganador
+ ✔ Un alta intercalada de otro usuario con la misma clave responde 422 sin registrar nada
+ ✔ Una clave usada por otro usuario de la sede responde 422 sin revelar ni registrar nada
+ ✔ Una clave usada en otra sede responde 422 sin revelar ni registrar nada
+ ✔ Una clave usada en otra pieza responde 422 sin revelar ni registrar nada
+ ✔ Una clave usada con otra accion responde 422 sin revelar ni registrar nada
+ ✔ El alta con la clave de otro usuario de la sede responde 422 sin revelar ni registrar nada
+ ✔ El alta con la clave de otra sede responde 422 sin revelar ni registrar nada
+ ✔ El alta con la clave de un movimiento que no es una entrada responde 422 sin revelar ni registrar nada
+ ✔ Un alta que choca con el indice unico de existencias responde 500 sin sql ni registros
+ ✔ Una compra que choca con el indice unico de existencias responde 500 sin sql ni registros
+ ✔ Un movimiento con cantidad cero o negativa responde 422 sin registrar nada
+ ✔ Un alta con cantidad cero o negativa responde 422 sin registrar nada
+ ✔ La base de datos rechaza insertar un movimiento con cantidad negativa y admite cero
+ ✔ La base de datos rechaza cambiar la cantidad de un movimiento a negativa y admite cero
+ ✔ Retirar la ficha de una pieza sin existencias registra una baja de cero y la archiva
+ ✔ Sin token la api de movimientos responde 401
+ ✔ La plataforma recibe 403 al consultar o registrar movimientos
+ ✔ Una cuenta de sede sin desguace recibe 403 con el aviso en movimientos
+ ✔ Un gerente sin permiso de eliminar piezas recibe 403 al retirar la ficha
+ ✔ El historial responde 405 a put y delete aunque haya permiso y no cambia
+
+OK (28 tests, 269 assertions)
+{"tool":"phpunit","result":"passed","tests":28,"passed":28,"assertions":269,"duration_ms":3682}
+
+[2026-12-21 00:21:17] php vendor/bin/phpunit --testdox --filter test_sincronizar_permisos_retira_al_rol_anterior_administrador_los_permisos_que_tuviera tests/Feature/Auth/SpatieSeedersTest.php
+PHPUnit 12.5.43 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.11
+Configuration: phpunit.xml
+
+Time: 00:00.562, Memory: 54.00 MB
+
+Spatie Seeders (Tests\Feature\Auth\SpatieSeeders)
+ ✔ Sincronizar permisos retira al rol anterior administrador los permisos que tuviera
+
+OK (1 test, 82 assertions)
+{"tool":"phpunit","result":"passed","tests":1,"passed":1,"assertions":82,"duration_ms":562}
+
+[2026-12-21 00:21:18] php vendor/bin/phpunit --testdox --filter test_una_cuenta_sin_sede_ve_el_aviso_y_queda_bloqueada tests/Feature/Web/UsuariosAdminWebTest.php
+PHPUnit 12.5.43 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.11
+Configuration: phpunit.xml
+
+Time: 00:00.523, Memory: 58.00 MB
+
+Usuarios Admin Web (Tests\Feature\Web\UsuariosAdminWeb)
+ ✔ Una cuenta sin sede ve el aviso y queda bloqueada
+
+OK (1 test, 24 assertions)
+{"tool":"phpunit","result":"passed","tests":1,"passed":1,"assertions":24,"duration_ms":523}
+
+[2026-12-21 00:21:18] php vendor/bin/phpunit --testdox --filter test_la_fecha_del_registro_la_fija_el_servidor tests/Feature/Api/RegistroSistemaApiTest.php
+PHPUnit 12.5.43 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.11
+Configuration: phpunit.xml
+
+Time: 00:00.488, Memory: 58.00 MB
+
+Registro Sistema Api (Tests\Feature\Api\RegistroSistemaApi)
+ ✘ La fecha del registro la fija el servidor
+   │
+   │ La fecha guardada (2025-12-20 23:21:19) no coincide con la hora del servidor.
+   │ Failed asserting that false is true.
+   │
+   │ tests\Feature\Api\RegistroSistemaApiTest.php:52
+   │
+
+FAILURES!
+Tests: 1, Assertions: 2, Failures: 1.
+{"tool":"phpunit","result":"failed","tests":1,"passed":0,"assertions":2,"duration_ms":488,"failed":1,"failures":[{"test":"Tests\\Feature\\Api\\RegistroSistemaApiTest::test_la_fecha_del_registro_la_fija_el_servidor","file":"<proyecto>\\tests\\Feature\\Api\\RegistroSistemaApiTest.php","line":52,"message":"La fecha guardada (2025-12-20 23:21:19) no coincide con la hora del servidor.\nFailed asserting that false is true."}]}
+

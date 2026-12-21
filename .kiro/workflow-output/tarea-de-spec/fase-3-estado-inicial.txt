@@ -1,0 +1,39 @@
+﻿Fecha: 2026-12-20 23:48:01
+Rama: Jose-Antonio
+HEAD: 4941e91
+--- git status
+## Jose-Antonio...origin/Jose-Antonio [ahead 11]
+ M .kiro/agents/backend.json
+ M .kiro/agents/frontend.json
+ M .kiro/agents/qa.json
+ M .kiro/agents/seguridad-auditoria.json
+ M DOCUMENTACION_INVENTARIO.md
+ M app/Http/Controllers/Api/MovimientoApiController.php
+ M app/Http/Controllers/Api/PiezaApiController.php
+ M app/Http/Controllers/Web/UsuarioController.php
+ M app/Services/InventarioPiezas.php
+ M resources/css/app.css
+ M resources/views/auth/dos-factores.blade.php
+ M resources/views/components/cookies/banner.blade.php
+ M resources/views/components/tema/selector.blade.php
+ M tests/Feature/Api/AccesoPorDesguaceTest.php
+ M tests/Feature/Api/AutorizacionApiTest.php
+?? .kiro/powers/
+?? database/migrations/2026_12_20_221417_add_restriccion_cantidad_no_negativa_to_movimientos_table.php
+?? tests/Feature/Api/MovimientoApiTest.php
+--- SHA-256 de los archivos modificados fuera de tests/ (para comprobar que QA no los toca)
+63B106EEDD0F9813  .kiro/agents/backend.json
+C0E393EE76E9ECA4  .kiro/agents/frontend.json
+0894B4617F7C4E1F  .kiro/agents/qa.json
+49B3C4005F860205  .kiro/agents/seguridad-auditoria.json
+C3977B1EC19AC1CF  DOCUMENTACION_INVENTARIO.md
+7E816F1F67711C66  app/Http/Controllers/Api/MovimientoApiController.php
+F483FC11DA0A2705  app/Http/Controllers/Api/PiezaApiController.php
+05CEA39A88AD4DBF  app/Http/Controllers/Web/UsuarioController.php
+C898007713E58E98  app/Services/InventarioPiezas.php
+30C241B6027BC38B  resources/css/app.css
+9209B3431DAD3A8C  resources/views/auth/dos-factores.blade.php
+B058D752B5A510D8  resources/views/components/cookies/banner.blade.php
+25C8DA7070700275  resources/views/components/tema/selector.blade.php
+567B56DD9A0A14B9  .kiro/powers/scrapex-base-de-datos/skills/copiar-sqlite-a-mysql/scripts/copiar-sqlite-a-mysql.php
+F59A66BAC7C8A32E  database/migrations/2026_12_20_221417_add_restriccion_cantidad_no_negativa_to_movimientos_table.php

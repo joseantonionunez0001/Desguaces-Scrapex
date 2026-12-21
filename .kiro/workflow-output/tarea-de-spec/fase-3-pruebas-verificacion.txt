@@ -1,0 +1,35 @@
+﻿Verificación independiente del orquestador tras la fase 3 (agente QA). Cada archivo se ejecuta por separado.
+
+[2026-12-21 00:17:55] php artisan test --compact tests/Feature/Api/MovimientoApiTest.php  (4.5 s)
+{"tool":"phpunit","result":"passed","tests":28,"passed":28,"assertions":269,"duration_ms":3736}
+
+[2026-12-21 00:17:59] php artisan test --compact tests/Feature/Api/AutorizacionApiTest.php  (3.6 s)
+{"tool":"phpunit","result":"passed","tests":22,"passed":22,"assertions":83,"duration_ms":2916}
+
+[2026-12-21 00:18:03] php artisan test --compact tests/Feature/Api/AccesoPorDesguaceTest.php  (4.2 s)
+{"tool":"phpunit","result":"passed","tests":21,"passed":21,"assertions":294,"duration_ms":3451}
+
+[2026-12-21 00:18:08] php artisan test --compact tests/Feature/Auth/SpatieSeedersTest.php  (4.4 s)
+{"tool":"phpunit","result":"passed","tests":15,"passed":15,"assertions":193,"duration_ms":3681}
+
+[2026-12-21 00:18:13] php artisan test --compact tests/Feature/Web/UsuariosAdminWebTest.php  (5.5 s)
+{"tool":"phpunit","result":"passed","tests":30,"passed":30,"assertions":200,"duration_ms":4629}
+
+[2026-12-21 00:18:16] php artisan test --compact tests/Feature/Web/InventarioPiezasWebTest.php  (2.8 s)
+{"tool":"phpunit","result":"passed","tests":11,"passed":11,"assertions":131,"duration_ms":2044}
+
+[2026-12-21 00:18:19] php artisan test --compact tests/Feature/Web/MovimientosWebTest.php  (3.4 s)
+{"tool":"phpunit","result":"passed","tests":15,"passed":15,"assertions":73,"duration_ms":2565}
+
+[2026-12-21 00:18:24] php artisan test --compact tests/Feature/Web/PiezasWebTest.php  (4.9 s)
+{"tool":"phpunit","result":"passed","tests":23,"passed":23,"assertions":144,"duration_ms":4201}
+
+[2026-12-21 00:18:26] php artisan test --compact tests/Feature/Api/RegistroSistemaApiTest.php  (1.6 s)
+{"tool":"phpunit","result":"failed","tests":3,"passed":2,"assertions":9,"duration_ms":707,"failed":1,"failures":[{"test":"Tests\\Feature\\Api\\RegistroSistemaApiTest::test_la_fecha_del_registro_la_fija_el_servidor","file":"<proyecto>\\tests\\Feature\\Api\\RegistroSistemaApiTest.php","line":52,"message":"La fecha guardada (2025-12-20 23:18:26) no coincide con la hora del servidor.\nFailed asserting that false is true."}]}
+
+[2026-12-21 00:20:19] php artisan test --compact tests/Feature/Api/AccesoUsuariosApiTest.php (roles-permisos 5, criterio 18)
+{"tool":"phpunit","result":"passed","tests":3,"passed":3,"assertions":21,"duration_ms":753}
+[criterio 18] git diff --quiet UsuarioApiController.php -> código 0 (0 = sin cambios)
+[criterio 14] git diff --quiet phpunit.xml -> código 0 (0 = sin cambios)
+[criterio 5] coincidencias de 'clave_envio.*opcional': 0
+[migración nueva] estado en desguacetfg: 2026_12_20_221417_add_restriccion_cantidad_no_negativa_to_movimientos_table Pending

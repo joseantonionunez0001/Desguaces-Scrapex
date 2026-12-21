@@ -1,0 +1,20 @@
+﻿Instantánea de desguacetfg ANTES de la fase 4 (2026-12-21 00:35:08), solo lectura:
+conexion: mysql (mysql)
+base                  desguacetfg
+tablas                36
+migraciones           32
+ultimo_lote           1
+users                 1
+roles                 5
+permissions           73
+role_has_permissions  124
+model_has_roles       1
+sessions              9
+desguaces             0
+piezas                0
+movimientos           0
+registro_sistema      0
+proveedores           0
+
+
+(Saneado: se han retirado las huellas de users y role_has_permissions y la fecha de alta de users. El original está solo en local.)
