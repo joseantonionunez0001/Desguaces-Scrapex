@@ -35,13 +35,10 @@ class RegistroSistemaApiController extends Controller
     // POST /api/registro-sistema
     public function store(Request $request)
     {
-        $datos = $request->validate([
-            'fecha_hora' => 'required|date',
-        ]);
-
-        // El autor del registro es siempre el usuario autenticado, nunca un valor del cliente.
+        // El autor, la sede y la fecha los fija siempre el servidor, nunca el cliente:
+        // si el cliente envía fecha_hora o id_usuario, se ignoran.
         $registro = new RegistroSistema;
-        $registro->fecha_hora = $datos['fecha_hora'];
+        $registro->fecha_hora = now();
         $registro->id_usuario = $request->user()->id;
         $registro->id_desguace = Acceso::desguaceId($request->user());
         $registro->save();
