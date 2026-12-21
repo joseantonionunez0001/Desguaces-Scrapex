@@ -167,7 +167,7 @@ Después hubo dos iteraciones de corrección más, hasta llegar al máximo de tr
 
 ## Resultados de las últimas pruebas
 
-Ejecutadas el 21 de diciembre de 2026, archivo por archivo, sobre SQLite en memoria: **183 de 184** pruebas superadas.
+Ejecutadas el 21 de diciembre de 2026, archivo por archivo, sobre SQLite en memoria: **184 de 184** pruebas superadas, tras corregir `fecha_hora` en el commit `4d9c4a5`.
 
 | Archivo | Resultado |
 |---|---|
@@ -180,19 +180,19 @@ Ejecutadas el 21 de diciembre de 2026, archivo por archivo, sobre SQLite en memo
 | InventarioPiezasWebTest | 11/11 |
 | UsuariosAdminWebTest | 33/33 |
 | SpatieSeedersTest | 15/15 |
-| RegistroSistemaApiTest | 2/3 |
+| RegistroSistemaApiTest | 3/3 |
 
-El único fallo es `RegistroSistemaApiTest::test_la_fecha_del_registro_la_fija_el_servidor`, que Antonio dejó en rojo a propósito. Ocurre porque la API guarda la `fecha_hora` que envía el cliente.
+La prueba `RegistroSistemaApiTest::test_la_fecha_del_registro_la_fija_el_servidor` estaba en rojo a propósito. Ya pasa: desde el commit `4d9c4a5`, `RegistroSistemaApiController::store` guarda `now()` e ignora la `fecha_hora` que envía el cliente.
 
 ## Incidencias conocidas
 
-- **La prueba de `fecha_hora`** sigue en rojo a propósito. Es una incidencia independiente.
+- **La prueba de `fecha_hora`:** resuelta en el commit `4d9c4a5`. La fecha del registro de auditoría la fija el servidor.
 - **La migración nueva no está aplicada** en `desguacetfg`.
 - **El inventario de `desguacetfg` está vacío.** La base solo tiene 1 usuario (administrador de plataforma), 5 roles y 73 permisos, copiados de SQLite.
 - **La API de proveedores** responde 403 en `desguacetfg`, porque faltan sus permisos. Se corrige ejecutando `PermissionSeeder` y `RolePermissionSeeder`, con confirmación.
 - **El `php` de Herd es un `.bat`**, y el carácter `|` dentro de `--filter` rompe el comando. Hay que ejecutar cada prueba por separado.
 - **Laravel Boost se desconecta a veces** (ver «Servidores MCP»).
-- **Falta `.env.example`.** Lo borró un commit automático de CyberPanel.
+- **`.env.example` restaurado.** Lo había borrado un commit automático de CyberPanel (`4b85f47`). Se ha recuperado y actualizado con MySQL (`desguacetfg`), Sanctum y las claves del administrador, siempre sin valores secretos.
 
 **Hallazgos de seguridad pendientes.** Ninguno bloquea; el detalle está en `iteracion-3-informe-seguridad.md`.
 
@@ -227,7 +227,7 @@ El único fallo es `RegistroSistemaApiTest::test_la_fecha_del_registro_la_fija_e
 1. **Remote SSH (apartado 6):** ejecutar y documentar una tarea en un servidor Linux por SSH, con un entorno limpio y las variables en `.env`, nunca en el chat.
 2. **Documento final de la práctica**, que reúna los ocho apartados.
 3. **Con confirmación:** aplicar la migración nueva en `desguacetfg` (tarea 4.2) y ejecutar los seeders de permisos de proveedores.
-4. **Decidir qué hacer con la prueba de `fecha_hora`** y con N3 y N4.
+4. **Decidir qué hacer con N3 y N4.** La prueba de `fecha_hora` ya está resuelta.
 5. **Con aprobación:** actualizar dependencias (P1) y endurecer los patrones de los agentes (P2).
 6. **Decisiones del equipo:** las tareas 5.2 y 6 de movimientos y la 5 de aislamiento.
 7. **Integrar `Jose-Antonio` en `Desarrollo`** cuando el equipo lo acuerde.
@@ -245,7 +245,7 @@ El único fallo es `RegistroSistemaApiTest::test_la_fecha_del_registro_la_fija_e
    npm install
    npm run build
    ```
-3. Crea `.env` a mano, porque no hay `.env.example`, y genera la clave:
+3. Copia `.env.example` a `.env`, rellena las credenciales de tu equipo y genera la clave:
    - Claves: `APP_NAME`, `APP_ENV`, `APP_DEBUG`, `APP_URL`, `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE=desguacetfg`, `DB_USERNAME`, `DB_PASSWORD`, `SESSION_DRIVER=database` y `MAIL_MAILER=log`.
    - Después ejecuta `php artisan key:generate`.
 4. Crea la base `desguacetfg` en MySQL o MariaDB. Después ejecuta `php artisan migrate` y `php artisan db:seed` (este último solo si quieres datos de prueba). La SQLite no está en el repositorio.
